@@ -6,7 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>text(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const within=(id,ancestor)=>{const seen=new Set();while(id&&!seen.has(String(id))){if(String(id)===String(ancestor))return true;seen.add(String(id));id=categoryById(id)?.parent}return false};
 const categoryProducts=(id,p)=>p.categories?.some(c=>within(c.id,id));
-const primaryCategoryOrder=['celebraciones especiales','globos','alquiler de maquinas','decoracion de fiestas','chuches y dulces','regalos personalizados'];
+const primaryCategoryOrder=['montajes completos','globos','alquiler de maquinas','decoracion de fiestas','chuches y dulces','regalos personalizados'];
 const categorySort=(a,b)=>{const ai=primaryCategoryOrder.indexOf(norm(a.name)),bi=primaryCategoryOrder.indexOf(norm(b.name));if(ai!==bi)return(ai<0?999:ai)-(bi<0?999:bi);return(Number(a.menu_order||0)-Number(b.menu_order||0))||text(a.name).localeCompare(text(b.name),'es')};
 const visibleCategories=()=>data.categories.filter(c=>data.products.some(p=>categoryProducts(c.id,p)));
 function categoryNav(){
