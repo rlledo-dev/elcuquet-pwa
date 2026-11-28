@@ -6,7 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>text(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const within=(id,ancestor)=>{const seen=new Set();while(id&&!seen.has(String(id))){if(String(id)===String(ancestor))return true;seen.add(String(id));id=categoryById(id)?.parent}return false};
 const categoryProducts=(id,p)=>p.categories?.some(c=>within(c.id,id));
-const primaryCategoryOrder=['globos','alquiler de maquinas','decoracion de fiestas','chuches y dulces','regalos personalizados','celebraciones especiales'];
+const primaryCategoryOrder=['celebraciones especiales','globos','alquiler de maquinas','decoracion de fiestas','chuches y dulces','regalos personalizados'];
 const categorySort=(a,b)=>{const ai=primaryCategoryOrder.indexOf(norm(a.name)),bi=primaryCategoryOrder.indexOf(norm(b.name));if(ai!==bi)return(ai<0?999:ai)-(bi<0?999:bi);return(Number(a.menu_order||0)-Number(b.menu_order||0))||text(a.name).localeCompare(text(b.name),'es')};
 const visibleCategories=()=>data.categories.filter(c=>data.products.some(p=>categoryProducts(c.id,p)));
 function categoryNav(){
@@ -71,7 +71,7 @@ async function load(){const button=$('#refresh');if(button.disabled)return;butto
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});window.addEventListener('online',()=>load());setInterval(()=>{if(document.visibilityState==='visible')load()},60000);
 $('#home-all').onclick=()=>openHome('');
 document.querySelectorAll('a[href="#inicio"]').forEach(a=>a.addEventListener('click',goToStart));
-$('#search').oninput=()=>{limit=24;render()};$('#category').onchange=()=>{if($('#category').value)chooseCategory($('#category').value)};$('#more').onclick=()=>{limit+=24;render()};$('#refresh').onclick=load;document.querySelector('.bottom a[href="#catalogo"]').addEventListener('click',()=>openHome(''));$('#product .close').onclick=()=>closeProduct();$('#product').addEventListener('cancel',()=>{location.hash='catalogo'});$('#install-dialog .close').onclick=()=>$('#install-dialog').close();$('#install').onclick=()=>$('#install-dialog').showModal();$('#dock-install').onclick=()=>$('#install-dialog').showModal();addEventListener('hashchange',route);addEventListener('online',render);addEventListener('offline',render);route();load();const APP_VERSION='0.1.29';
+$('#search').oninput=()=>{limit=24;render()};$('#category').onchange=()=>{if($('#category').value)chooseCategory($('#category').value)};$('#more').onclick=()=>{limit+=24;render()};$('#refresh').onclick=load;document.querySelector('.bottom a[href="#catalogo"]').addEventListener('click',()=>openHome(''));$('#product .close').onclick=()=>closeProduct();$('#product').addEventListener('cancel',()=>{location.hash='catalogo'});$('#install-dialog .close').onclick=()=>$('#install-dialog').close();$('#install').onclick=()=>$('#install-dialog').showModal();$('#dock-install').onclick=()=>$('#install-dialog').showModal();addEventListener('hashchange',route);addEventListener('online',render);addEventListener('offline',render);route();load();const APP_VERSION='0.1.30';
 let updateInProgress=false;
 const updateMessage=message=>{for(const id of ['#update-status','#update-dialog-status']){const el=$(id);if(el)el.textContent=message}};
 async function updateApplication(manual=false){
