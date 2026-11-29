@@ -1,5 +1,5 @@
-const CACHE='elcuquet-pwa-0.1.30';
-const ASSETS=['./index.html','./app.js?v=0.1.30','./style.css?v=0.1.30','./manifest.webmanifest','./logo.jpeg','./icon-180.png','./icon-192.png','./icon-512.png'];
+const CACHE='elcuquet-pwa-0.1.32';
+const ASSETS=['./index.html','./app.js?v=0.1.32','./style.css?v=0.1.32','./manifest.webmanifest','./logo.jpeg','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
