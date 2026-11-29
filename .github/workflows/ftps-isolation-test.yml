@@ -1,0 +1,48 @@
+name: Verificar aislamiento FTPS
+on:
+  push:
+    branches: [test/ftps-isolation]
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    environment: dinahosting-pruebas
+    timeout-minutes: 3
+    env:
+      FTPS_HOST: ${{ secrets.FTPS_HOST }}
+      FTPS_USER: ${{ secrets.FTPS_USER }}
+      FTPS_PASSWORD: ${{ secrets.FTPS_PASSWORD }}
+    steps:
+      - name: Comprobar acceso sin modificar archivos
+        run: |
+          python - <<'PY'
+          import os, ssl
+          from ftplib import FTP_TLS, error_perm
+          f = FTP_TLS(context=ssl.create_default_context(), timeout=25)
+          f.connect(os.environ['FTPS_HOST'], 21)
+          f.login(os.environ['FTPS_USER'], os.environ['FTPS_PASSWORD'])
+          f.prot_p()
+          root = f.pwd()
+          print("Directorio inicial:", root)
+          names = f.nlst()
+          if 'version.json' not in names:
+              raise SystemExit("No se encuentra version.json en el directorio inicial")
+          print("Directorio inicial contiene version.json")
+          try:
+              f.cwd("..")
+              parent = f.pwd()
+              print("Directorio tras subir:", parent)
+              if parent != root:
+                  raise SystemExit("FALLO: se ha salido del directorio inicial")
+          except error_perm:
+              print("Subir al directorio padre denegado")
+          try:
+              f.cwd("/wp-admin")
+          except error_perm:
+              print("Acceso a /wp-admin denegado")
+          else:
+              raise SystemExit("FALLO: /wp-admin es accesible")
+          print("Aislamiento comprobado para las rutas ensayadas")
+          f.quit()
+          PY
