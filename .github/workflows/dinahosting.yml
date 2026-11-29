@@ -1,7 +1,7 @@
 name: Desplegar PWA en Dinahosting
 on:
   push:
-    branches: [main, feature/dinahosting-app]
+    branches: [main]
   workflow_dispatch:
     inputs:
       restore_commit:
