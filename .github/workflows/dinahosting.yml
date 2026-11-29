@@ -81,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$FTPS_HOST" && test -n "$FTPS_USER" && test -n "$FTPS_PASSWORD"
-          lftp -u "$FTPS_USER","$FTPS_PASSWORD" "ftps://$FTPS_HOST:21" <<'LFTP'
+          lftp -u "$FTPS_USER","$FTPS_PASSWORD" "ftp://$FTPS_HOST:21" <<'LFTP'
           set ssl:verify-certificate yes
           set ftp:ssl-force yes
           set ftp:ssl-protect-data yes
