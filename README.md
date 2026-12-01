@@ -48,3 +48,10 @@ En la nueva URL, «Finalizar compra» intenta transferir el carrito local a la s
 - Validar actualización y restauración en staging; la ejecución programada figura en el workflow de la rama, pero no está certificada tras la integración en main.
 - Producción requiere configuración independiente de origen de catálogo, checkout, textos, FTPS y secretos; el código y workflow actuales apuntan exclusivamente a staging. Revisar plugin y clases de recogida en producción sin copiar la base de datos de pruebas. Validar Redsys mediante operación expresamente autorizada antes de abrir compras al público.
 - La mejora CSS del resumen móvil queda aplazada y no bloquea la migración de alojamiento.
+
+## Revisión de actualización y restauración — 1/12/2026
+
+- El workflow de Dinahosting incorpora `validate_only` (activado por defecto en ejecuciones manuales). Valida la compilación sin transferencia FTPS ni comprobación HTTP de publicación. Para desplegar manualmente debe desmarcarse expresamente. La restauración admite únicamente commits antecesores del SHA de la ejecución y compatibles con las validaciones de la PWA.
+- Tras una publicación, se comparan los SHA-256 de todos los archivos de `dist` con sus respuestas HTTP. Los cambios del workflow todavía no se han ejecutado ni certificado.
+- Una restauración manual es temporal: una ejecución programada o un push a main puede sobrescribirla. Para una reversión duradera, preparar una reversión de código en main con autorización expresa y comprobar su despliegue. No ejecutar una restauración sin tener en cuenta los disparadores automáticos.
+- `pages.yml` y `dinahosting.yml` comparten el horario de actualización; `scripts/publish_assets.py` todavía utiliza Pages como respaldo del catálogo y origen de logo/iconos. No retirar Pages hasta eliminar y probar esas dependencias. El refresco de la PWA abierta consulta el endpoint de catálogo cada minuto; esto no acredita que el origen regenere los datos cada minuto.
