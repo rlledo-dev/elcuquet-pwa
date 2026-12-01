@@ -30,7 +30,7 @@ Incidencia corregida: HTTP 429 en primera compilación por exceso de peticiones;
 
 La instalación en Safari/iPhone físico y el modo avión en dispositivo no se han probado. La actualización horaria está programada, pero no se ha esperado a certificar una segunda ejecución por horario.
 
-## Migración a Dinahosting (rama feature/dinahosting-app; pendiente de activar)
+## Migración a Dinahosting (rama feature/dinahosting-app; pruebas en curso)
 
 Destino previsto: https://pruebas-app.elcuquet.net/app/ (subdirectorio `dhstage/stage_1_www/app` de la tienda de pruebas). GitHub sigue siendo la fuente del código. La PWA antigua de GitHub Pages permanece publicada; su almacenamiento local no se transfiere al nuevo origen. El manifiesto y el service worker usan el ámbito relativo de cada alojamiento. El carrito local usa `elcuquet-cart-test-v1` y no se sincroniza entre dominios.
 
@@ -40,4 +40,4 @@ Para restaurar una revisión anterior, ejecute manualmente el workflow con `rest
 
 En la nueva URL, «Finalizar compra» intenta transferir el carrito local a la sesión nativa de WooCommerce mediante Store API y abre el checkout de pruebas. Si ya existe un carrito WooCommerce, pide confirmación antes de sustituirlo. WooCommerce comprueba productos, variaciones, cantidades, precios y stock. El envío, la recogida y sus restricciones deben resolverse en el checkout de WooCommerce; la PWA no replica esas reglas. Si falla la transferencia, el carrito WooCommerce podría quedar parcialmente modificado; se muestra un aviso y se conserva el carrito local. El plugin El Cuquet PWA Cart Bridge 0.1.0 sigue activo en staging, pero solo admite el origen GitHub Pages y este flujo no lo usa. No se ha desactivado.
 
-**Estado pendiente:** faltan la cuenta FTPS restringida, los secretos de GitHub, verificar el permalink real del checkout, publicar `main`, probar el flujo con productos simples y variables, restricciones de transporte, instalación en iPhone, actualización y restauración. En WooCommerce de pruebas, Redsys Lite y Bizum estaban desactivados y «Prueba de app — sin cobro» activada al revisar los ajustes. No ejecutar pagos reales. La versión 0.1.33 de esta rama no está publicada todavía en Dinahosting.
+**Estado a 1/12/2026:** cuenta FTPS restringida a `/app/` y secretos del entorno configurados y comprobados mediante despliegue de la rama; versión 0.1.33 publicada en staging. El checkout real `/finalizar-compra/` recibió desde Safari móvil el pedido de prueba #4630 con producto simple y envío; método «Prueba de app — sin cobro», pedido «En espera», sin correo ni preparación. El acceso móvil temporal de un solo uso se desactivó. Pendientes: productos variables, restricciones de transporte, actualización y restauración. El resumen de checkout de WordPress se ve estrecho en móvil; corrección visual aplazada por decisión del usuario. La rama `main` no está fusionada, por lo que su despliegue automático aún no está activado. No ejecutar pagos reales.
