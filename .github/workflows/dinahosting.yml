@@ -52,6 +52,8 @@ jobs:
         with:
           node-version: '22'
       - name: Validar y preparar
+        env:
+          PWA_PUBLISH_TARGET: dinahosting
         run: |
           set -euo pipefail
           node --check app.js
