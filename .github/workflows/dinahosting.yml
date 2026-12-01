@@ -20,7 +20,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref != 'refs/heads/feature/dinahosting-app' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'deploy: publicar 0.1.34 exclusivamente en staging autorizado')
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.ref == 'refs/heads/feature/dinahosting-app' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.event.head_commit.message == 'deploy: publicar 0.1.34 exclusivamente en staging autorizado')))
     runs-on: ubuntu-latest
     environment: dinahosting-pruebas
     steps:
