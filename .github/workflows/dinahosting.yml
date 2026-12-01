@@ -4,6 +4,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      validate_only:
+        description: 'Validar compilación sin publicar'
+        type: boolean
+        default: true
       restore_commit:
         description: 'SHA de una versión anterior (opcional)'
         required: false
@@ -34,6 +38,13 @@ jobs:
         with:
           ref: ${{ steps.revision.outputs.ref }}
           persist-credentials: false
+          fetch-depth: 0
+      - name: Comprobar revisión de restauración
+        if: ${{ inputs.restore_commit != '' }}
+        env:
+          RESTORE: ${{ inputs.restore_commit }}
+          CURRENT: ${{ github.sha }}
+        run: git merge-base --is-ancestor "$RESTORE" "$CURRENT"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -72,8 +83,10 @@ jobs:
               with Image.open(d/f) as im: im.verify()
           PY
       - name: Instalar cliente FTPS
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.validate_only }}
         run: sudo apt-get update -qq && sudo apt-get install -y lftp
       - name: Publicar solo en la cuenta restringida a app
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.validate_only }}
         env:
           FTPS_HOST: ${{ secrets.FTPS_HOST }}
           FTPS_USER: ${{ secrets.FTPS_USER }}
@@ -91,17 +104,19 @@ jobs:
           bye
           LFTP
       - name: Verificar publicación
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.validate_only }}
         env:
           EXPECTED: ${{ steps.revision.outputs.ref }}
         run: |
           python - <<'PY'
-          import json,urllib.request,pathlib
+          import json,urllib.request,pathlib,hashlib,time
           base='https://pruebas-app.elcuquet.net/app/'
           expected=json.loads(pathlib.Path('version.json').read_text())
-          for name in ['index.html','app.js','sw.js','manifest.webmanifest','version.json','catalog.json']:
-              req=urllib.request.Request(base+name,headers={'Cache-Control':'no-cache'})
+          for file in sorted(pathlib.Path('dist').iterdir()):
+              if not file.is_file(): continue
+              req=urllib.request.Request(base+file.name+'?check='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
               with urllib.request.urlopen(req,timeout=30) as r:
-                  assert r.status==200 and r.read(),name
+                  assert r.status==200 and hashlib.sha256(r.read()).digest()==hashlib.sha256(file.read_bytes()).digest(),file.name
           with urllib.request.urlopen(base+'version.json?check=deploy',timeout=30) as r:
               assert json.load(r)==expected
           print('PWA publicada:',expected['version'])
