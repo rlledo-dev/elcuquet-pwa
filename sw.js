@@ -1,5 +1,5 @@
-const CACHE='elcuquet-pwa-0.1.33';
-const ASSETS=['./index.html','./app.js?v=0.1.33','./style.css?v=0.1.33','./manifest.webmanifest','./logo.jpeg','./icon-180.png','./icon-192.png','./icon-512.png'];
+const CACHE='elcuquet-pwa-0.1.34';
+const ASSETS=['./index.html','./app.js?v=0.1.34','./style.css?v=0.1.34','./manifest.webmanifest','./logo.jpeg','./icon-180.png','./icon-192.png','./icon-512.png'];
 const scopePath=new URL(self.registration.scope).pathname;
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{

@@ -59,3 +59,7 @@ En la nueva URL, «Finalizar compra» intenta transferir el carrito local a la s
 ## Independencia de alojamiento — 1/12/2026
 
 El generador actual selecciona el destino mediante `PWA_PUBLISH_TARGET` (por defecto `pages`, en el workflow Dinahosting `dinahosting`). Para Dinahosting consulta exclusivamente el endpoint de catálogo de staging y el respaldo en `/app/`, escoge el catálogo válido más reciente y recupera logo e iconos del propio `/app/`. Si no hay catálogo válido o faltan recursos gráficos válidos, falla antes del FTPS. No depende de Pages en esta revisión; una restauración de código anterior puede recuperar la dependencia histórica. El sitio Pages y su workflow se mantienen sin desactivar por ahora. La compilación requiere que los recursos de marca ya existan en el destino; para una instalación limpia o recuperación completa hay que disponer de una copia independiente de dichos archivos. Pendiente de ejecutar la validación sin publicación y comprobar disponibilidad y formato real de los recursos.
+
+## 0.1.34 — ajuste del carrito móvil
+
+El usuario confirma funcionamiento en iPhone de la 0.1.33 y aporta captura del botón del carrito solapado con la isla inferior. Se corrige su posición con un margen mínimo de 16 px y el área segura inferior. Pendiente de comprobación visual en dispositivo tras despliegue autorizado. No se modifica el checkout de WordPress. Las pruebas de compilación y recuperación local anteriores finalizaron correctamente (Actions 46712103348 y 46713776267); copia ZIP guardada en Drive según el usuario.

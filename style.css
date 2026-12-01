@@ -77,3 +77,6 @@ nav.bottom .dock-version{right:15px;bottom:7px;color:#999;-webkit-text-fill-colo
 .thumbs button{flex:0 0 auto}
 @media(max-width:560px){.detail-layout{grid-template-columns:minmax(0,1fr)}#product{padding:16px;width:calc(100vw - 16px)}}
 
+
+/* Floating cart: 16px clear of the 68px navigation dock. */
+.floating-cart{position:fixed;right:12px;bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:20;margin-top:0}
