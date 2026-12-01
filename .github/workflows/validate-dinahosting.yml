@@ -63,3 +63,32 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 90
+      - name: Validar recuperación local desde el paquete
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pwa-restore
+          python -m zipfile -c /tmp/pwa-backup.zip dist/*
+          python -m zipfile -e /tmp/pwa-backup.zip /tmp/pwa-restore
+          python - <<'PY'
+          import hashlib, pathlib
+          original = pathlib.Path('dist')
+          recovered = pathlib.Path('/tmp/pwa-restore')
+          expected = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in original.iterdir() if p.is_file()}
+          actual = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in recovered.rglob('*') if p.is_file()}
+          assert expected and actual == expected, 'Recovery differs from original'
+          print('Local backup recovery verified:', len(expected), 'files')
+          PY
+      - name: Validar revisión anterior compatible
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin 4f2594531a9a320865b6a400942365c7185e1daa
+          git worktree add --detach /tmp/pwa-old 4f2594531a9a320865b6a400942365c7185e1daa
+          cd /tmp/pwa-old
+          node --check app.js
+          node --check sw.js
+          python -m json.tool manifest.webmanifest >/dev/null
+          mkdir -p dist
+          cp index.html app.js style.css sw.js manifest.webmanifest version.json dist/
+          PWA_PUBLISH_TARGET=dinahosting python scripts/publish_assets.py
+          test -s dist/catalog.json
+          test -s dist/logo.jpeg
