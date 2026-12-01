@@ -1,0 +1,126 @@
+name: Desplegar PWA en Dinahosting
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      validate_only:
+        description: 'Validar compilación sin publicar'
+        type: boolean
+        default: true
+      restore_commit:
+        description: 'SHA de una versión anterior (opcional)'
+        required: false
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: dinahosting-app
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/feature/dinahosting-app' && github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: dinahosting-pruebas
+    steps:
+      - name: Seleccionar revisión
+        id: revision
+        env:
+          RESTORE: ${{ inputs.restore_commit }}
+        run: |
+          if [ -n "$RESTORE" ]; then
+            [[ "$RESTORE" =~ ^[0-9a-fA-F]{40}$ ]] || exit 1
+            echo "ref=$RESTORE" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.revision.outputs.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Comprobar revisión de restauración
+        if: ${{ inputs.restore_commit != '' }}
+        env:
+          RESTORE: ${{ inputs.restore_commit }}
+          CURRENT: ${{ github.sha }}
+        run: git merge-base --is-ancestor "$RESTORE" "$CURRENT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar y preparar
+        env:
+          PWA_PUBLISH_TARGET: dinahosting
+        run: |
+          set -euo pipefail
+          node --check app.js
+          node --check sw.js
+          python -m json.tool manifest.webmanifest >/dev/null
+          python -m json.tool version.json >/dev/null
+          python - <<'PY'
+          import json,pathlib,re
+          v=json.loads(pathlib.Path('version.json').read_text())['version']
+          for f in ['app.js','index.html','sw.js']:
+              assert v in pathlib.Path(f).read_text(),f+' does not reference '+v
+          m=json.loads(pathlib.Path('manifest.webmanifest').read_text())
+          assert m['start_url']==m['scope']==m['id']=='./'
+          assert "scopePath" in pathlib.Path('sw.js').read_text()
+          PY
+          python -m pip install Pillow==11.3.0
+          mkdir -p dist
+          cp index.html app.js style.css sw.js manifest.webmanifest version.json dist/
+          python scripts/publish_assets.py
+          python - <<'PY'
+          import json,pathlib
+          from PIL import Image
+          d=pathlib.Path('dist')
+          for f in ['index.html','app.js','style.css','sw.js','manifest.webmanifest','version.json','catalog.json','logo.jpeg','icon-180.png','icon-192.png','icon-512.png']:
+              assert (d/f).is_file() and (d/f).stat().st_size>0,f
+          c=json.loads((d/'catalog.json').read_text())
+          assert c['source']=='https://pruebas-app.elcuquet.net' and c['products'] and c['categories']
+          for f in ['logo.jpeg','icon-180.png','icon-192.png','icon-512.png']:
+              with Image.open(d/f) as im: im.verify()
+          PY
+      - name: Instalar cliente FTPS
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.validate_only }}
+        run: sudo apt-get update -qq && sudo apt-get install -y lftp
+      - name: Publicar solo en la cuenta restringida a app
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.validate_only }}
+        env:
+          FTPS_HOST: ${{ secrets.FTPS_HOST }}
+          FTPS_USER: ${{ secrets.FTPS_USER }}
+          FTPS_PASSWORD: ${{ secrets.FTPS_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$FTPS_HOST" && test -n "$FTPS_USER" && test -n "$FTPS_PASSWORD"
+          lftp -u "$FTPS_USER","$FTPS_PASSWORD" "ftp://$FTPS_HOST:21" <<'LFTP'
+          set ssl:verify-certificate yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set net:max-retries 2
+          pwd
+          mirror --reverse --transfer-all --verbose dist/ /
+          bye
+          LFTP
+      - name: Verificar publicación
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.validate_only }}
+        env:
+          EXPECTED: ${{ steps.revision.outputs.ref }}
+        run: |
+          python - <<'PY'
+          import json,urllib.request,pathlib,hashlib,time
+          base='https://pruebas-app.elcuquet.net/app/'
+          expected=json.loads(pathlib.Path('version.json').read_text())
+          for file in sorted(pathlib.Path('dist').iterdir()):
+              if not file.is_file(): continue
+              req=urllib.request.Request(base+file.name+'?check='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  assert r.status==200 and hashlib.sha256(r.read()).digest()==hashlib.sha256(file.read_bytes()).digest(),file.name
+          with urllib.request.urlopen(base+'version.json?check=deploy',timeout=30) as r:
+              assert json.load(r)==expected
+          print('PWA publicada:',expected['version'])
+          PY

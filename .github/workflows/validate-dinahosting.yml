@@ -1,0 +1,94 @@
+name: Validar PWA Dinahosting sin publicar
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: pwa-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.event.pull_request.head.ref == 'feature/dinahosting-app' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar y preparar
+        env:
+          PWA_PUBLISH_TARGET: dinahosting
+        run: |
+          set -euo pipefail
+          node --check app.js
+          node --check sw.js
+          python -m json.tool manifest.webmanifest >/dev/null
+          python -m json.tool version.json >/dev/null
+          python - <<'PY'
+          import json,pathlib,re
+          v=json.loads(pathlib.Path('version.json').read_text())['version']
+          for f in ['app.js','index.html','sw.js']:
+              assert v in pathlib.Path(f).read_text(),f+' does not reference '+v
+          m=json.loads(pathlib.Path('manifest.webmanifest').read_text())
+          assert m['start_url']==m['scope']==m['id']=='./'
+          assert "scopePath" in pathlib.Path('sw.js').read_text()
+          PY
+          python -m pip install Pillow==11.3.0
+          mkdir -p dist
+          cp index.html app.js style.css sw.js manifest.webmanifest version.json dist/
+          python scripts/publish_assets.py
+          python - <<'PY'
+          import json,pathlib
+          from PIL import Image
+          d=pathlib.Path('dist')
+          for f in ['index.html','app.js','style.css','sw.js','manifest.webmanifest','version.json','catalog.json','logo.jpeg','icon-180.png','icon-192.png','icon-512.png']:
+              assert (d/f).is_file() and (d/f).stat().st_size>0,f
+          c=json.loads((d/'catalog.json').read_text())
+          assert c['source']=='https://pruebas-app.elcuquet.net' and c['products'] and c['categories']
+          for f in ['logo.jpeg','icon-180.png','icon-192.png','icon-512.png']:
+              with Image.open(d/f) as im: im.verify()
+          PY
+      - name: Guardar copia de compilación y recursos gráficos
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-validada-${{ github.event.pull_request.head.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Validar recuperación local desde el paquete
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pwa-restore
+          python -m zipfile -c /tmp/pwa-backup.zip dist/*
+          python -m zipfile -e /tmp/pwa-backup.zip /tmp/pwa-restore
+          python - <<'PY'
+          import hashlib, pathlib
+          original = pathlib.Path('dist')
+          recovered = pathlib.Path('/tmp/pwa-restore')
+          expected = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in original.iterdir() if p.is_file()}
+          actual = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in recovered.rglob('*') if p.is_file()}
+          assert expected and actual == expected, 'Recovery differs from original'
+          print('Local backup recovery verified:', len(expected), 'files')
+          PY
+      - name: Validar revisión anterior compatible
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin 4f2594531a9a320865b6a400942365c7185e1daa
+          git worktree add --detach /tmp/pwa-old 4f2594531a9a320865b6a400942365c7185e1daa
+          cd /tmp/pwa-old
+          node --check app.js
+          node --check sw.js
+          python -m json.tool manifest.webmanifest >/dev/null
+          mkdir -p dist
+          cp index.html app.js style.css sw.js manifest.webmanifest version.json dist/
+          PWA_PUBLISH_TARGET=dinahosting python scripts/publish_assets.py
+          test -s dist/catalog.json
+          test -s dist/logo.jpeg

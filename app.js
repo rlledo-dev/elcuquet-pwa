@@ -71,7 +71,7 @@ async function load(){const button=$('#refresh');if(button.disabled)return;butto
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});window.addEventListener('online',()=>load());setInterval(()=>{if(document.visibilityState==='visible')load()},60000);
 $('#home-all').onclick=()=>openHome('');
 document.querySelectorAll('a[href="#inicio"]').forEach(a=>a.addEventListener('click',goToStart));
-$('#search').oninput=()=>{limit=24;render()};$('#category').onchange=()=>{if($('#category').value)chooseCategory($('#category').value)};$('#more').onclick=()=>{limit+=24;render()};$('#refresh').onclick=load;document.querySelector('.bottom a[href="#catalogo"]').addEventListener('click',()=>openHome(''));$('#product .close').onclick=()=>closeProduct();$('#product').addEventListener('cancel',()=>{location.hash='catalogo'});$('#install-dialog .close').onclick=()=>$('#install-dialog').close();$('#install').onclick=()=>$('#install-dialog').showModal();$('#dock-install').onclick=()=>$('#install-dialog').showModal();addEventListener('hashchange',route);addEventListener('online',render);addEventListener('offline',render);route();load();const APP_VERSION='0.1.32';
+$('#search').oninput=()=>{limit=24;render()};$('#category').onchange=()=>{if($('#category').value)chooseCategory($('#category').value)};$('#more').onclick=()=>{limit+=24;render()};$('#refresh').onclick=load;document.querySelector('.bottom a[href="#catalogo"]').addEventListener('click',()=>openHome(''));$('#product .close').onclick=()=>closeProduct();$('#product').addEventListener('cancel',()=>{location.hash='catalogo'});$('#install-dialog .close').onclick=()=>$('#install-dialog').close();$('#install').onclick=()=>$('#install-dialog').showModal();$('#dock-install').onclick=()=>$('#install-dialog').showModal();addEventListener('hashchange',route);addEventListener('online',render);addEventListener('offline',render);route();load();const APP_VERSION='0.1.34';
 let updateInProgress=false;
 const updateMessage=message=>{for(const id of ['#update-status','#update-dialog-status']){const el=$(id);if(el)el.textContent=message}};
 async function updateApplication(manual=false){
@@ -107,11 +107,48 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'
 if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{$('#pwa-status').textContent='Modo sin conexión preparado para la interfaz y el último catálogo consultado. Las fotos necesitan conexión.'}).catch(()=>{$('#pwa-status').textContent='No se pudo activar el modo sin conexión en este navegador.'})}else{$('#pwa-status').textContent='Este navegador no permite activar el modo sin conexión.'}
 
 let cartItems=[];try{const saved=JSON.parse(localStorage.getItem('elcuquet-cart-test-v1')||'[]');if(Array.isArray(saved))cartItems=saved.filter(i=>i&&Number.isInteger(i.qty)&&i.qty>0&&i.qty<=99&&Array.isArray(i.picks))}catch{}
-const cartButton=document.createElement('button');cartButton.className='primary';cartButton.style.cssText='position:fixed;right:12px;bottom:90px;z-index:20';document.body.append(cartButton);
+const cartButton=document.createElement('button');cartButton.className='primary floating-cart';document.body.append(cartButton);
 const cartDialog=document.createElement('dialog');document.body.append(cartDialog);
 function saveCart(){try{localStorage.setItem('elcuquet-cart-test-v1',JSON.stringify(cartItems))}catch{}cartButton.textContent='Carrito ('+cartItems.reduce((n,i)=>n+i.qty,0)+')';if(cartDialog.open)renderCart()}
 function cartPhoto(i){const p=data?.products?.find(p=>String(p.id)===String(i.parent));return i.photo||(p&&(image(p.variantDetails?.find(v=>String(v.id)===String(i.id))||p)||image(p)))||''}
 function lineAmount(i){const v=i.prices?.price;return v==null||v===''||!Number.isFinite(Number(v))?null:Number(v)*i.qty}
 function cartTotal(){const p=cartItems[0]?.prices||{};return cartItems.every(i=>lineAmount(i)!==null&&(i.prices?.currency_code||'EUR')===(p.currency_code||'EUR')&&(i.prices?.currency_minor_unit??2)===(p.currency_minor_unit??2))?money(cartItems.reduce((n,i)=>n+lineAmount(i),0),p):'Pendiente de calcular'}
-function renderCart(){cartDialog.innerHTML='<h2>Carrito de pruebas</h2>'+ (cartItems.length?cartItems.map((i,n)=>'<p style="border-bottom:1px solid #ddd;padding:12px 0;overflow:auto">'+(validImage(cartPhoto(i))?'<img style="width:72px;height:72px;object-fit:contain;float:left;margin-right:12px" src="'+esc(cartPhoto(i))+'" alt="">':'')+'<strong>'+esc(i.name)+'</strong> '+esc(i.picks.map(a=>a.value).join(' / '))+' · '+esc(money(i.prices?.price,i.prices||{}))+' / unidad · Subtotal: '+esc(money(lineAmount(i),i.prices||{}))+' <label>Cantidad <input type="number" min="1" max="99" value="'+i.qty+'" data-qty="'+n+'"></label> <button data-remove="'+n+'">Eliminar</button></p>').join(''):'<p>El carrito está vacío.</p>')+(cartItems.length?'<p><strong>Total productos: '+esc(cartTotal())+'</strong></p>':'')+'<p>Precios orientativos. Checkout y validación de envío pendientes de conexión.</p><button data-close>Cerrar</button>';cartDialog.querySelector('[data-close]').onclick=()=>cartDialog.close();cartDialog.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cartItems.splice(Number(b.dataset.remove),1);saveCart()});cartDialog.querySelectorAll('[data-qty]').forEach(b=>b.onchange=()=>{const n=Number(b.value);if(Number.isInteger(n)&&n>=1&&n<=99)cartItems[Number(b.dataset.qty)].qty=n;saveCart()})}
+function renderCart(){cartDialog.innerHTML='<h2>Carrito de pruebas</h2>'+ (cartItems.length?cartItems.map((i,n)=>'<p style="border-bottom:1px solid #ddd;padding:12px 0;overflow:auto">'+(validImage(cartPhoto(i))?'<img style="width:72px;height:72px;object-fit:contain;float:left;margin-right:12px" src="'+esc(cartPhoto(i))+'" alt="">':'')+'<strong>'+esc(i.name)+'</strong> '+esc(i.picks.map(a=>a.value).join(' / '))+' · '+esc(money(i.prices?.price,i.prices||{}))+' / unidad · Subtotal: '+esc(money(lineAmount(i),i.prices||{}))+' <label>Cantidad <input type="number" min="1" max="99" value="'+i.qty+'" data-qty="'+n+'"></label> <button data-remove="'+n+'">Eliminar</button></p>').join(''):'<p>El carrito está vacío.</p>')+(cartItems.length?'<p><strong>Total productos: '+esc(cartTotal())+'</strong></p>':'')+'<p>Precios orientativos; WooCommerce comprobará importe, stock y opciones de entrega.</p>'+(cartItems.length&&location.origin==='https://pruebas-app.elcuquet.net'?'<button class="primary" data-checkout>Finalizar compra</button> ':'')+'<p data-checkout-status role="status"></p><button data-close>Cerrar</button>';cartDialog.querySelector('[data-close]').onclick=()=>cartDialog.close();cartDialog.querySelector('[data-checkout]')?.addEventListener('click',checkoutCart);cartDialog.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cartItems.splice(Number(b.dataset.remove),1);saveCart()});cartDialog.querySelectorAll('[data-qty]').forEach(b=>b.onchange=()=>{const n=Number(b.value);if(Number.isInteger(n)&&n>=1&&n<=99)cartItems[Number(b.dataset.qty)].qty=n;saveCart()})}
 cartButton.onclick=()=>{renderCart();cartDialog.showModal()};saveCart();
+
+// El checkout nativo comparte la sesión de WooCommerce únicamente bajo el dominio de pruebas.
+async function checkoutCart(){
+ const button=cartDialog.querySelector('[data-checkout]'),status=cartDialog.querySelector('[data-checkout-status]');
+ if(!button||!status||!cartItems.length||location.origin!=='https://pruebas-app.elcuquet.net')return;
+ button.disabled=true;status.textContent='Comprobando el carrito en WooCommerce…';
+ const endpoint='/wp-json/wc/store/v1/cart';let nonce='';let changed=false;
+ try{
+  const initial=await fetch(endpoint,{credentials:'same-origin',cache:'no-store'});
+  if(!initial.ok)throw Error('No se pudo consultar el carrito de WooCommerce.');
+  nonce=initial.headers.get('Nonce')||'';
+  const existing=await initial.json();
+  if(!nonce)throw Error('WooCommerce no ha devuelto el permiso de sesión.');
+  if(existing.items?.length&&!confirm('Ya hay productos en el carrito de la tienda de pruebas. ¿Sustituirlos por este carrito?')){button.disabled=false;status.textContent='El carrito de la tienda no se ha modificado.';return}
+  async function post(path,body){
+   const response=await fetch(endpoint+path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','Nonce':nonce},body:JSON.stringify(body)});
+   nonce=response.headers.get('Nonce')||nonce;
+   const result=await response.json();
+   if(!response.ok)throw Error(text(result.message)||'WooCommerce rechazó un producto.');
+   return result;
+  }
+  if(existing.items?.length){await post('/remove-item',{key:existing.items[0].key});changed=true;
+   for(const item of existing.items.slice(1))await post('/remove-item',{key:item.key});
+  }
+  let serverCart;
+  for(const item of cartItems){
+   const variation=item.picks.map(a=>({attribute:a.name,value:a.value}));
+   serverCart=await post('/add-item',{id:Number(item.id),quantity:item.qty,variation});changed=true;
+  }
+  if(!serverCart||serverCart.items_count!==cartItems.reduce((sum,item)=>sum+item.qty,0))throw Error('Las cantidades no coinciden con el carrito local.');
+  status.textContent='Carrito validado. Abriendo el checkout de pruebas…';
+  location.assign('/finalizar-compra/');
+ }catch(error){
+  status.textContent=(changed?'El carrito de WooCommerce puede haber cambiado. Revísalo antes de continuar. ':'')+error.message;
+  button.disabled=false;
+ }
+}
