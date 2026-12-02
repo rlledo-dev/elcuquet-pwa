@@ -23,3 +23,7 @@ Catálogo exclusivamente real, ningún dato de staging, imágenes correctas, cue
 ## Auditoría pública de producción — 2/12/2026
 
 Actions #3, run 46838355992, job 143312310989: catálogo específico `/wp-json/elcuquet-pwa/v1/catalog` HTTP 404; Store API de productos HTTP 200, total 209; categorías HTTP 200, 42 resultados, ninguna imagen asignada según respuesta; checkout GET HTTP 200 con redirección al carrito vacío (no acredita pago). Categoría #69 Celebraciones especiales, #38 Tarta de chuches raíz, #65 Solo recogida en tienda con 24 productos. No se ha comprobado el plugin de transporte ni clases en producción. Antes de decidir entre instalar el endpoint propio o usar Store API nativa, localizar código original del endpoint, comparar su esquema y revisar seguridad/paginación/variaciones. No se han efectuado escrituras en WooCommerce.
+
+## Plugin PWA Sync recuperado
+
+Versión original 1.0.2 archivada en `wordpress/pwa-sync-el-cuquet/pwa-sync-el-cuquet.php`. Blob Git dd799394e0761ea02b4b3f0fde52c3e4f248ed32. Usa home_url(), Store API y variaciones, paginación, bloqueo temporal, cron e invalidación por cambios. Endpoint GET público; revisar campos devueltos (incluidas extensions), origen CORS, publicación de productos/variaciones y rendimiento del cron antes de instalar. No se ha instalado en producción. El plugin Cart Bridge 0.1.0 en staging es otro componente y requiere recuperar y auditar su código original; no asumir que el puente admite producción. El acceso WordPress de producción por Jetpack sigue bloqueado por permisos de cuenta.
