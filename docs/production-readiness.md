@@ -19,3 +19,7 @@ Base: 0.1.34, main ccb6a2f. Despliegue automático Dinahosting de pruebas #4 y P
 ## Criterio de aceptación
 
 Catálogo exclusivamente real, ningún dato de staging, imágenes correctas, cuenta FTPS aislada, checkout y Redsys verificados, aprobación de publicación. Mantener registro de commits, resultados y rollback. La corrección CSS del resumen de checkout sigue aplazada.
+
+## Auditoría pública de producción — 2/12/2026
+
+Actions #3, run 46838355992, job 143312310989: catálogo específico `/wp-json/elcuquet-pwa/v1/catalog` HTTP 404; Store API de productos HTTP 200, total 209; categorías HTTP 200, 42 resultados, ninguna imagen asignada según respuesta; checkout GET HTTP 200 con redirección al carrito vacío (no acredita pago). Categoría #69 Celebraciones especiales, #38 Tarta de chuches raíz, #65 Solo recogida en tienda con 24 productos. No se ha comprobado el plugin de transporte ni clases en producción. Antes de decidir entre instalar el endpoint propio o usar Store API nativa, localizar código original del endpoint, comparar su esquema y revisar seguridad/paginación/variaciones. No se han efectuado escrituras en WooCommerce.
