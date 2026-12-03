@@ -34,3 +34,13 @@ report={'category_count':len(rows),'expected_total_count':45,'errors':errors,'sn
 print(json.dumps(report,ensure_ascii=False,indent=2))
 Path('category-post-migration.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 assert not errors, errors
+
+# Verify native category thumbnails, including empty categories.
+from urllib.parse import urlsplit
+covers=[]
+for slug in ('celebraciones-especiales','globos','alquiler-de-maquinas','decoracion-de-fiestas','especialidades-con-chuches','detalles-personalizados'):
+    row=by[slug]; im=row.get('image') or {}; src=im.get('src') or ''
+    covers.append({'slug':slug,'name':row['name'],'image':src,'local':urlsplit(src).scheme=='https' and urlsplit(src).hostname=='elcuquet.net','visible_in_snapshot':any(c['slug']==slug for c in snap['categories'])})
+print('COVERS',json.dumps(covers,ensure_ascii=False))
+report['covers']=covers
+Path('category-post-migration.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
