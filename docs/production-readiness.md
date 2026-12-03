@@ -61,3 +61,7 @@ Workflow 47164968760, job 144462433105, completado correctamente. Producción: 1
 ## Simulación de categorías — 3/12/2026
 
 Workflow 47166032941 correcto. 42 categorías iniciales, 45 simuladas; {"create":3,"rename":3,"move":25}. Sin eliminaciones ni cambios de asignaciones de productos; categorías protegidas conservadas. La simulación solo usa GET y no realiza escrituras. Conservar slugs existentes; verificar enlaces jerárquicos y menús tras reubicar categorías, ya que el permalink completo puede cambiar. Próximo paso: aprobación del plan y aplicación controlada mediante administración de producción, con respaldo previo y revisión de posibles cambios concurrentes.
+
+## Migración ejecutada en producción — 3/12/2026
+
+Usuario confirmó ejecución manual del migrador tras revisar los 31 cambios. Workflow posterior 47169484567 correcto: consulta Store API con hide_empty=false devuelve 52 categorías, los 31 cambios coinciden con el plan, errores vacíos. Snapshot público 43 categorías, 209 productos, 1134 variantes vinculadas. Diferencia de conjuntos esperable al incluir categorías vacías en la consulta directa; 45 era estimación basada en categorías públicas, no recuento administrativo inicial. No se verificó identidad individual de todos los productos ni copia externa previa. Mantener respaldo del migrador. Próximo: comparar asignaciones de productos por identidad verificable y preparar portadas, sin copiar datos comerciales ni eliminar categorías.
