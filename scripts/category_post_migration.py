@@ -9,7 +9,7 @@ def get(path):
         return json.load(r)
 rows=[]
 for page in range(1,20):
-    batch=get('/wp-json/wc/store/v1/products/categories?per_page=100&page='+str(page))
+    batch=get('/wp-json/wc/store/v1/products/categories?hide_empty=false&per_page=100&page='+str(page))
     rows.extend(batch)
     if len(batch)<100: break
 else: raise RuntimeError('pagination limit')
@@ -30,7 +30,7 @@ for slug in plan['preserve']:check(slug)
 snap=get('/wp-json/elcuquet-pwa/v1/catalog')
 assert snap['source']==base
 products=snap['products']
-report={'category_count':len(rows),'expected_public_count':45,'errors':errors,'snapshot_updated':snap['updatedAt'],'snapshot_category_count':len(snap['categories']),'snapshot_matches_live':{(r['slug'],r['name'],r['parent']) for r in rows}=={(r['slug'],r['name'],r['parent']) for r in snap['categories']},'product_count':len(products),'nested_variations':sum(len(p.get('variantDetails',[])) for p in products)}
+report={'category_count':len(rows),'expected_total_count':45,'errors':errors,'snapshot_updated':snap['updatedAt'],'snapshot_category_count':len(snap['categories']),'snapshot_matches_live':{(r['slug'],r['name'],r['parent']) for r in rows}=={(r['slug'],r['name'],r['parent']) for r in snap['categories']},'product_count':len(products),'nested_variations':sum(len(p.get('variantDetails',[])) for p in products)}
 print(json.dumps(report,ensure_ascii=False,indent=2))
 Path('category-post-migration.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 assert not errors, errors
