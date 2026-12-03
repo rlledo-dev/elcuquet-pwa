@@ -37,3 +37,7 @@ Candidato separado del original en wordpress-candidates/. Workflow 47154973884 c
 Confirmadas mediante capturas de administración de producción: Sant Cugat del Vallès Recogida Local ID 5 (Barcelona, CP 08172, 08173, 08174, 08179); Península Ibérica ID 4. Ambas muestran envío estándar, gratuito y recogida local. Los IDs coinciden con el plugin original 2.0: no cambiar reglas ni IDs. Pendiente comprobar versión activa del plugin y clase de envío productos-recogida-en-tienda en producción, asignaciones de productos y condiciones de importe antes de apertura. No se modificó producción.
 
 Captura adicional de producción 3/12/2026: plugin Restricción Envío Productos Hinchados con Helio versión 2.0 activo. No reinstalar ni modificar por coincidencia de versión e IDs; identidad exacta del código y asignaciones de clase a productos aún no verificadas.
+
+## Foto Optimizer 1.0.0 — revisión 3/12/2026
+
+Usuario indica ausencia en producción. Código original revisado: genera tamaños WebP 640 y 800 únicamente durante generación de metadatos de adjuntos WebP 1200x1200; no incluye migración masiva ni hook de activación que regenere imágenes. Modifica miniaturas WooCommerce y selección de imagen de galería si existe tamaño optimizado; expone campo REST de medios de solo lectura. No es requisito para arrancar PWA: app.js admite srcset, thumbnail y src existentes del mismo dominio. Decisión propuesta: aplazar instalación y regeneración masiva hasta verificar catálogo real y necesidades de rendimiento. Mantener original archivado. No se modificó producción.
