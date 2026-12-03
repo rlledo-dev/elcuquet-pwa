@@ -29,6 +29,43 @@ jobs:
           python -m json.tool dist-production-preview/manifest.webmanifest >/dev/null
           python -m json.tool dist-production-preview/version.json >/dev/null
           git diff --exit-code -- app.js index.html sw.js style.css manifest.webmanifest version.json
+      - name: Obtener y validar catálogo real (solo GET)
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.parse
+          from pathlib import Path
+          from datetime import datetime, timezone
+          origin = 'https://elcuquet.net'
+          url = origin + '/wp-json/elcuquet-pwa/v1/catalog'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  raise ValueError('Unexpected redirect')
+          req = urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'ElCuquet-Preview-Validator'},method='GET')
+          with urllib.request.build_opener(NoRedirect()).open(req,timeout=60) as response:
+              assert response.status == 200 and response.url == url
+              obj=json.loads(response.read(30*1024*1024+1))
+          assert obj['source']==origin
+          age=(datetime.now(timezone.utc)-datetime.fromisoformat(obj['updatedAt'].replace('Z','+00:00'))).total_seconds()
+          assert -120 <= age <= 1800, ('Snapshot age',age)
+          products,categories=obj['products'],obj['categories']
+          assert products and categories
+          assert len({p['id'] for p in products})==len(products)
+          assert len({c['id'] for c in categories})==len(categories)
+          def own_image(im):
+              return isinstance(im,dict) and urllib.parse.urlsplit(im.get('src') or '').netloc=='elcuquet.net'
+          variants=[v for p in products for v in p.get('variantDetails',[])]
+          assert variants and all('prices' in v and 'attributes' in v for v in variants)
+          assert all('prices' in p and 'id' in p and 'name' in p for p in products)
+          assert all('extensions' not in p for p in products+variants)
+          raw=json.dumps(obj,ensure_ascii=False,separators=(',',':'))
+          assert 'pruebas-app.elcuquet.net' not in raw
+          print('Production origin:',obj['source'],'Updated:',obj['updatedAt'])
+          print('Products:',len(products),'Categories:',len(categories),'Nested variants:',len(variants))
+          print('Products with local image:',sum(any(own_image(i) for i in p.get('images',[])) for p in products))
+          print('Categories with local image:',sum(own_image(c.get('image')) for c in categories))
+          print('Variable products without details:',sum(p.get('type')=='variable' and not p.get('variantDetails') for p in products))
+          Path('dist-production-preview/catalog.json').write_text(raw,encoding='utf-8')
+          PY
       - name: Validar sintaxis de originales PHP
         run: |
           set -euo pipefail
@@ -50,7 +87,7 @@ jobs:
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: production-preview-code-only
+          name: production-preview-complete
           path: dist-production-preview/
           if-no-files-found: error
           retention-days: 30
