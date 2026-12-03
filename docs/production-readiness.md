@@ -31,3 +31,7 @@ Versión original 1.0.2 archivada en `wordpress/pwa-sync-el-cuquet/pwa-sync-el-c
 ## Validación de PWA Sync 1.0.3 — 3/12/2026
 
 Candidato separado del original en wordpress-candidates/. Workflow 47154973884 correcto: sintaxis PHP, compilación aislada, contrato simulado de productos y variaciones, ZIP. Usuario instaló manualmente el ZIP exclusivamente en staging; conector confirmó versión 1.0.3 activa. Captura de administración: sincronización manual 17:04:13 UTC correcta, 228 productos, 44 categorías, 1731 variaciones; último intento automático 17:00:33 UTC correcto, próximo evento 17:02:53 vencido en captura, DISABLE_WP_CRON=true, sin bloqueo. Revisión estática app.js: no depende de extensions; falta prueba visual de selección de variante, precio y carrito. No certificar cron futuro ni instalar en producción todavía. Producción sin cambios.
+
+## Zonas de transporte en producción — 3/12/2026
+
+Confirmadas mediante capturas de administración de producción: Sant Cugat del Vallès Recogida Local ID 5 (Barcelona, CP 08172, 08173, 08174, 08179); Península Ibérica ID 4. Ambas muestran envío estándar, gratuito y recogida local. Los IDs coinciden con el plugin original 2.0: no cambiar reglas ni IDs. Pendiente comprobar versión activa del plugin y clase de envío productos-recogida-en-tienda en producción, asignaciones de productos y condiciones de importe antes de apertura. No se modificó producción.
