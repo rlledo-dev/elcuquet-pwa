@@ -1,0 +1,255 @@
+{
+  "mode": "proposed additions only; no execution authorized",
+  "source_run": 47169821703,
+  "products": [
+    {
+      "production_id": 3618,
+      "stage_id": 3618,
+      "name": "Caja chuches con mensaje",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "detalles-personalizados"
+      ],
+      "existing_categories": [
+        "celebraciones-especiales",
+        "especialidades-con-chuches"
+      ]
+    },
+    {
+      "production_id": 3595,
+      "stage_id": 3595,
+      "name": "Globo foil Papá Noel con base clásico",
+      "matched_by": [
+        "sku",
+        "slug"
+      ],
+      "add_categories": [
+        "navidad"
+      ],
+      "existing_categories": [
+        "formas-foil",
+        "globos"
+      ]
+    },
+    {
+      "production_id": 2403,
+      "stage_id": 2403,
+      "name": "Tarta número grande",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 2399,
+      "stage_id": 2399,
+      "name": "Tarta número pequeña",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 2390,
+      "stage_id": 2390,
+      "name": "Tarta chuches número medium",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 2359,
+      "stage_id": 2359,
+      "name": "Tarta de chuches cuadrada pisos",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 2352,
+      "stage_id": 2352,
+      "name": "Tarta de chuches grande",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 2346,
+      "stage_id": 2346,
+      "name": "Tarta de chuches medium",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 2331,
+      "stage_id": 2331,
+      "name": "Tarta chuches mini",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 2321,
+      "stage_id": 2321,
+      "name": "Tarta chuches número mini",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 2198,
+      "stage_id": 2198,
+      "name": "Cirio dibujos",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "detalles-personalizados"
+      ],
+      "existing_categories": [
+        "cirios",
+        "solo-recogida-en-tienda",
+        "velas-y-bengalas"
+      ]
+    },
+    {
+      "production_id": 2190,
+      "stage_id": 2190,
+      "name": "Cirio liso",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "detalles-personalizados"
+      ],
+      "existing_categories": [
+        "cirios",
+        "solo-recogida-en-tienda",
+        "velas-y-bengalas"
+      ]
+    },
+    {
+      "production_id": 2181,
+      "stage_id": 2181,
+      "name": "Tarta de chuches gigante",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "decoracion-mesa",
+        "especialidades-con-chuches",
+        "solo-recogida-en-tienda",
+        "tarta-de-chuches"
+      ]
+    },
+    {
+      "production_id": 1906,
+      "stage_id": 1906,
+      "name": "Tarta pañales",
+      "matched_by": [
+        "slug"
+      ],
+      "add_categories": [
+        "detalles-personalizados"
+      ],
+      "existing_categories": [
+        "solo-recogida-en-tienda",
+        "tarta-panales"
+      ]
+    },
+    {
+      "production_id": 513,
+      "stage_id": 513,
+      "name": "Cirio clásico cinta",
+      "matched_by": [
+        "sku",
+        "slug"
+      ],
+      "add_categories": [
+        "detalles-personalizados"
+      ],
+      "existing_categories": [
+        "cirios",
+        "solo-recogida-en-tienda",
+        "varios-modelos",
+        "velas-y-bengalas"
+      ]
+    },
+    {
+      "production_id": 483,
+      "stage_id": 483,
+      "name": "Tarta chuches pequeña",
+      "matched_by": [
+        "sku",
+        "slug"
+      ],
+      "add_categories": [
+        "tartas"
+      ],
+      "existing_categories": [
+        "especialidades-con-chuches",
+        "tarta-de-chuches"
+      ]
+    }
+  ]
+}
