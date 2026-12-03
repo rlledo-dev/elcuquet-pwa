@@ -69,3 +69,7 @@ Usuario confirmó ejecución manual del migrador tras revisar los 31 cambios. Wo
 ## Decisión sobre asignaciones de tartas
 
 Usuario rechazó duplicar los diez productos de Tarta de chuches en Tartas. Se cancela esa parte del plan de asignaciones; mantener Tarta de chuches bajo Chuches y dulces y dejar Tartas vacía hasta decisión posterior. No ejecutar migration/product-category-additions.json en bloque. Revisar individualmente las seis propuestas restantes, evitando asignaciones redundantes a categorías padre. Priorizar portadas y alojamiento PWA. No se ha confirmado ninguna escritura de asignaciones.
+
+## Portadas de producción verificadas
+
+Workflow 47188755832: las seis miniaturas nativas asignadas por el usuario devuelven URL HTTPS del dominio real. Alquiler de máquinas tiene portada pero no figura en el snapshot público. 209 productos y 1134 variantes vinculadas. Próximo: inventario de productos de staging sin correspondencia inequívoca y revisión de posibles borradores en producción antes de importar; excluir productos ficticios. No copiar datos comerciales automáticamente.
