@@ -41,3 +41,5 @@ Captura adicional de producción 3/12/2026: plugin Restricción Envío Productos
 ## Foto Optimizer 1.0.0 — revisión 3/12/2026
 
 Usuario indica ausencia en producción. Código original revisado: genera tamaños WebP 640 y 800 únicamente durante generación de metadatos de adjuntos WebP 1200x1200; no incluye migración masiva ni hook de activación que regenere imágenes. Modifica miniaturas WooCommerce y selección de imagen de galería si existe tamaño optimizado; expone campo REST de medios de solo lectura. No es requisito para arrancar PWA: app.js admite srcset, thumbnail y src existentes del mismo dominio. Decisión propuesta: aplazar instalación y regeneración masiva hasta verificar catálogo real y necesidades de rendimiento. Mantener original archivado. No se modificó producción.
+
+Actualización posterior 3/12/2026: usuario decidió instalar Foto Optimizer en producción y confirmó instalación manual. Activación y versión exacta no verificadas independientemente por falta de acceso del conector. No ejecutar regeneración masiva. Esta decisión sustituye el aplazamiento anterior.
