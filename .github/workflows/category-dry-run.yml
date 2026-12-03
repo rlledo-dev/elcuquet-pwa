@@ -1,4 +1,4 @@
-name: Simular migración de categorías sin escrituras
+name: Verificar migración de categorías sin escrituras
 on:
   pull_request:
     branches: [main]
@@ -17,9 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/category_dry_run.py
+      - run: python scripts/category_post_migration.py
       - uses: actions/upload-artifact@v4
         with:
-          name: category-dry-run
-          path: category-dry-run.json
+          name: category-post-migration
+          path: category-post-migration.json
           if-no-files-found: error
