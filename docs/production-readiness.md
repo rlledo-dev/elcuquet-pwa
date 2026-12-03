@@ -35,3 +35,5 @@ Candidato separado del original en wordpress-candidates/. Workflow 47154973884 c
 ## Zonas de transporte en producción — 3/12/2026
 
 Confirmadas mediante capturas de administración de producción: Sant Cugat del Vallès Recogida Local ID 5 (Barcelona, CP 08172, 08173, 08174, 08179); Península Ibérica ID 4. Ambas muestran envío estándar, gratuito y recogida local. Los IDs coinciden con el plugin original 2.0: no cambiar reglas ni IDs. Pendiente comprobar versión activa del plugin y clase de envío productos-recogida-en-tienda en producción, asignaciones de productos y condiciones de importe antes de apertura. No se modificó producción.
+
+Captura adicional de producción 3/12/2026: plugin Restricción Envío Productos Hinchados con Helio versión 2.0 activo. No reinstalar ni modificar por coincidencia de versión e IDs; identidad exacta del código y asignaciones de clase a productos aún no verificadas.
