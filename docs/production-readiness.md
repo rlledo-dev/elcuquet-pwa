@@ -27,3 +27,7 @@ Actions #3, run 46838355992, job 143312310989: catálogo específico `/wp-json/e
 ## Plugin PWA Sync recuperado
 
 Versión original 1.0.2 archivada en `wordpress/pwa-sync-el-cuquet/pwa-sync-el-cuquet.php`. Blob Git dd799394e0761ea02b4b3f0fde52c3e4f248ed32. Usa home_url(), Store API y variaciones, paginación, bloqueo temporal, cron e invalidación por cambios. Endpoint GET público; revisar campos devueltos (incluidas extensions), origen CORS, publicación de productos/variaciones y rendimiento del cron antes de instalar. No se ha instalado en producción. El plugin Cart Bridge 0.1.0 en staging es otro componente y requiere recuperar y auditar su código original; no asumir que el puente admite producción. El acceso WordPress de producción por Jetpack sigue bloqueado por permisos de cuenta.
+
+## Validación de PWA Sync 1.0.3 — 3/12/2026
+
+Candidato separado del original en wordpress-candidates/. Workflow 47154973884 correcto: sintaxis PHP, compilación aislada, contrato simulado de productos y variaciones, ZIP. Usuario instaló manualmente el ZIP exclusivamente en staging; conector confirmó versión 1.0.3 activa. Captura de administración: sincronización manual 17:04:13 UTC correcta, 228 productos, 44 categorías, 1731 variaciones; último intento automático 17:00:33 UTC correcto, próximo evento 17:02:53 vencido en captura, DISABLE_WP_CRON=true, sin bloqueo. Revisión estática app.js: no depende de extensions; falta prueba visual de selección de variante, precio y carrito. No certificar cron futuro ni instalar en producción todavía. Producción sin cambios.
