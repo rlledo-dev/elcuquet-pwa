@@ -96,6 +96,19 @@ jobs:
           find wordpress wordpress-candidates -name '*.php' -print0 | xargs -0 -r -n1 php -l
       - name: Comprobar contrato del catálogo público
         run: php tests/pwa-sync-contract.php
+      - name: Preparar ZIP temporal de migración de categorías
+        run: |
+          set -euo pipefail
+          mkdir -p plugin-packages
+          cd wordpress-candidates
+          zip -r ../plugin-packages/elcuquet-category-migration-0.1.0.zip elcuquet-category-migration
+          unzip -t ../plugin-packages/elcuquet-category-migration-0.1.0.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: category-migration-candidate-0.1.0
+          path: plugin-packages/elcuquet-category-migration-0.1.0.zip
+          if-no-files-found: error
+          retention-days: 30
       - name: Preparar ZIP candidato de PWA Sync
         run: |
           set -euo pipefail
