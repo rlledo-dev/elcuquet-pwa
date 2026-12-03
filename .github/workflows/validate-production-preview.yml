@@ -32,7 +32,20 @@ jobs:
       - name: Validar sintaxis de originales PHP
         run: |
           set -euo pipefail
-          find wordpress -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          find wordpress wordpress-candidates -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - name: Preparar ZIP candidato de PWA Sync
+        run: |
+          set -euo pipefail
+          mkdir -p plugin-packages
+          cd wordpress-candidates
+          zip -r ../plugin-packages/pwa-sync-el-cuquet-1.0.3.zip pwa-sync-el-cuquet
+          unzip -t ../plugin-packages/pwa-sync-el-cuquet-1.0.3.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwa-sync-candidate-1.0.3
+          path: plugin-packages/pwa-sync-el-cuquet-1.0.3.zip
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: production-preview-code-only
