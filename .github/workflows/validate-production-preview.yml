@@ -1,0 +1,41 @@
+name: Validar vista previa de producción sin publicar
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.event.pull_request.head.ref == 'feature/production-readiness' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compilar código aislado
+        run: |
+          set -euo pipefail
+          python scripts/build_production_preview.py
+          node --check dist-production-preview/app.js
+          node --check dist-production-preview/sw.js
+          python -m json.tool dist-production-preview/manifest.webmanifest >/dev/null
+          python -m json.tool dist-production-preview/version.json >/dev/null
+          git diff --exit-code -- app.js index.html sw.js style.css manifest.webmanifest version.json
+      - name: Validar sintaxis de originales PHP
+        run: |
+          set -euo pipefail
+          find wordpress -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-preview-code-only
+          path: dist-production-preview/
+          if-no-files-found: error
+          retention-days: 30
