@@ -51,8 +51,6 @@ def build():
     (OUT / 'manifest.webmanifest').write_text(json.dumps(manifest,ensure_ascii=False))
     for name in ('style.css','version.json'):
         shutil.copyfile(ROOT / name, OUT / name)
-    for name in ('logo.jpeg','icon-180.png','icon-192.png','icon-512.png'):
-        shutil.copyfile(ROOT / name, OUT / name)
     for p in OUT.iterdir():
         if p.suffix in ('.png','.jpeg'):
             assert p.stat().st_size > 0, p.name
@@ -62,7 +60,7 @@ def build():
     assert "method:'POST'" not in js and '/add-item' not in js and '/remove-item' not in js
     assert ORIGIN + '/wp-json/elcuquet-pwa/v1/catalog' in js
     assert "next.source==='https://elcuquet.net'" in js
-    print('Production preview built (brand assets included, no deployment).')
+    print('Production preview built (brand assets supplied by validation workflow, no deployment).')
 
 if __name__ == '__main__':
     build()
