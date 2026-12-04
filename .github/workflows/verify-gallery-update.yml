@@ -43,3 +43,5 @@ jobs:
           name: gallery-verification
           path: gallery-verification.json
           if-no-files-found: warn
+
+# Recheck following successful native media association.
