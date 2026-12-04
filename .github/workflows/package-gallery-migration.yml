@@ -1,0 +1,19 @@
+name: Empaquetar asociación temporal de fotografías
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/package-gallery-migration.yml','wordpress-candidates/ec-gallery-migration/**']
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          php -l wordpress-candidates/ec-gallery-migration/ec-gallery-migration.php
+          cd wordpress-candidates
+          zip -r ../ec-gallery-migration.zip ec-gallery-migration
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ec-gallery-migration
+          path: ec-gallery-migration.zip
+          if-no-files-found: error

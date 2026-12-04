@@ -1,0 +1,96 @@
+name: Auditar WooCommerce de producción (solo lectura)
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [feature/production-readiness]
+    paths:
+      - '.github/workflows/audit-production.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event_name == 'push' || (github.event.pull_request.head.ref == 'feature/production-readiness' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Consultar exclusivamente endpoints públicos
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.error, urllib.parse
+          base = 'https://elcuquet.net'
+          routes = {
+              'catalog': '/wp-json/elcuquet-pwa/v1/catalog',
+              'products': '/wp-json/wc/store/v1/products?per_page=1',
+              'categories': '/wp-json/wc/store/v1/products/categories?per_page=100',
+              'checkout': '/finalizar-compra/',
+          }
+          class SameOrigin(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  if urllib.parse.urlsplit(newurl).netloc not in ('elcuquet.net','www.elcuquet.net') or urllib.parse.urlsplit(newurl).scheme != 'https':
+                      raise ValueError('Redirect outside production origin')
+                  return super().redirect_request(req, fp, code, msg, headers, newurl)
+          opener = urllib.request.build_opener(SameOrigin())
+          for name, route in routes.items():
+              try:
+                  req = urllib.request.Request(base + route, headers={'User-Agent':'ElCuquet-PWA-Audit','Accept':'application/json' if name != 'checkout' else 'text/html'}, method='GET')
+                  with opener.open(req, timeout=30) as resp:
+                      print(name, 'HTTP', resp.status, 'Content-Type', resp.headers.get('Content-Type'), 'Total', resp.headers.get('X-WP-Total'), 'Final path', urllib.parse.urlsplit(resp.url).path)
+                      if name == 'checkout':
+                          continue
+                      obj = json.load(resp)
+                      if name == 'catalog':
+                          print('schema', list(obj) if isinstance(obj,dict) else type(obj).__name__)
+                          if isinstance(obj,dict):
+                              print('source', obj.get('source'), 'updatedAt',obj.get('updatedAt'))
+                              for key in ('products','categories'):
+                                  if isinstance(obj.get(key),list): print(key,len(obj[key]))
+                      elif name == 'categories' and isinstance(obj,list):
+                          print(json.dumps([{k:c.get(k) for k in ('id','name','parent','count','image')} for c in obj],ensure_ascii=False))
+                      elif name == 'products' and isinstance(obj,list) and obj:
+                          print('public product schema:',list(obj[0]))
+              except urllib.error.HTTPError as e:
+                  print(name,'HTTP',e.code)
+              except Exception as e:
+                  print(name,type(e).__name__,str(e))
+          PY
+      - name: Comparar variaciones públicas y categorías entre entornos
+        run: |
+          python - <<'PY'
+          import json, urllib.request, collections
+          def get(url):
+              req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'ElCuquet-Catalog-Audit'})
+              with urllib.request.urlopen(req,timeout=60) as r:
+                  assert r.url==url
+                  return json.load(r)
+          for origin in ('https://elcuquet.net','https://pruebas-app.elcuquet.net'):
+              snapshot=get(origin+'/wp-json/elcuquet-pwa/v1/catalog')
+              assert snapshot['source']==origin
+              products=snapshot['products']
+              ids={p['id'] for p in products}
+              parents={p['id']:p for p in products if p.get('type')=='variable'}
+              variants=[]
+              for page in range(1,101):
+                  rows=get(origin+'/wp-json/wc/store/v1/products?type=variation&per_page=100&page='+str(page))
+                  variants.extend(rows)
+                  if len(rows)<100: break
+              else: raise ValueError('pagination limit')
+              counts=collections.Counter()
+              for v in variants:
+                  parent=v.get('parent')
+                  counts['public_variation_rows']+=1
+                  if parent not in ids: counts['parent_absent']+=1
+                  elif parent not in parents: counts['parent_not_variable']+=1
+                  else: counts['parent_variable_present']+=1
+              nested=[v for p in parents.values() for v in p.get('variantDetails',[])]
+              declared={v['id'] for p in parents.values() for v in p.get('variations',[])}
+              nested_ids={v['id'] for v in nested}
+              counts['snapshot_nested_rows']=len(nested)
+              counts['snapshot_declared_missing_details']=len(declared-nested_ids)
+              counts['snapshot_nested_not_declared']=len(nested_ids-declared)
+              print(origin,dict(counts))
+              print('Categories:',json.dumps([{k:c.get(k) for k in ('id','name','slug','parent','count','image')} for c in snapshot['categories']],ensure_ascii=False))
+          PY

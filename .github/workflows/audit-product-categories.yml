@@ -1,0 +1,21 @@
+name: Comparar asignaciones de productos sin escrituras
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.ref == 'feature/production-readiness' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: python3 scripts/audit_product_categories.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: product-category-audit
+          path: product-category-audit.json
