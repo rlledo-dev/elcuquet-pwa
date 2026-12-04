@@ -73,3 +73,7 @@ Usuario rechazó duplicar los diez productos de Tarta de chuches en Tartas. Se c
 ## Portadas de producción verificadas
 
 Workflow 47188755832: las seis miniaturas nativas asignadas por el usuario devuelven URL HTTPS del dominio real. Alquiler de máquinas tiene portada pero no figura en el snapshot público. 209 productos y 1134 variantes vinculadas. Próximo: inventario de productos de staging sin correspondencia inequívoca y revisión de posibles borradores en producción antes de importar; excluir productos ficticios. No copiar datos comerciales automáticamente.
+
+## Migración de productos y medios completada — 2026-12-04
+
+Auditoría pública 47305965375: 244 productos publicados, 35 nuevos identificados, 78 asignaciones de imágenes en orden exacto, cero errores de galería o stock/reserva. Los 71 originales WebP optimizados fueron subidos manualmente. El CSV numérico de medios no funcionó; la asociación directa mediante ec-gallery-migration sí. Conservar backup ecgm_backup_v1 y no borrar duplicados sin verificar referencias. Pendiente comprobar snapshot PWA tras sincronización, retirar plugin temporal tras asegurar copia recuperable, solicitar precios a Aida, preparar FTPS de producción, checkout y Redsys. No se ha desplegado PWA de producción.
