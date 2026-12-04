@@ -36,6 +36,17 @@ jobs:
           print('VERIFICATION',json.dumps({'products':len(products),'matched':len(result),'images':total,'errors':errors},ensure_ascii=False))
           pathlib.Path('gallery-verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
           assert len(result)==35 and total==78 and not errors
+          snap=get('/wp-json/elcuquet-pwa/v1/catalog')
+          assert snap['source']==base
+          index={p['id']:p for p in snap['products']}
+          for row in result:
+              p=index[row['id']]
+              assert [i['id'] for i in p['images']]==row['expected'],row['name']
+              assert p['is_in_stock'] is False
+          slugs={c['slug'] for c in snap['categories']}
+          assert {'celebraciones-especiales','globos','alquiler-de-maquinas','decoracion-de-fiestas','especialidades-con-chuches','detalles-personalizados'}<=slugs
+          assert len(index)==244
+          print('SNAPSHOT',json.dumps({'products':len(index),'categories':len(slugs),'updated':snap['updatedAt'],'verified_images':78}))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
