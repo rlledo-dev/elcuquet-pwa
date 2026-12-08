@@ -1,0 +1,22 @@
+name: Auditar máquina de algodón de azúcar
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/audit-cotton-candy.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import json,urllib.request,unicodedata
+          def norm(s):return ''.join(c for c in unicodedata.normalize('NFD',s.lower()) if not unicodedata.combining(c))
+          for u in ['https://elcuquet.net/pwa/catalog.json','https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog','https://elcuquet.net/wp-json/wc/store/v1/products?search=algodon']:
+              with urllib.request.urlopen(urllib.request.Request(u,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Audit'}),timeout=30) as f:o=json.load(f)
+              print('SOURCE',u)
+              for p in (o if isinstance(o,list) else o['products']):
+                  if 'algodon' in norm(p['name']):
+                      print('PRODUCT',json.dumps({'id':p['id'],'name':p['name'],'prices':p.get('prices'),'images':[i.get('src') for i in p.get('images',[])],'stock':p.get('is_in_stock'),'type':p.get('type')},ensure_ascii=False))
+          PY
