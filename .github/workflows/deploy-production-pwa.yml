@@ -1,7 +1,8 @@
 name: Desplegar PWA de producción
 on:
   push:
-    branches: [main]
+    branches: [feature/production-readiness]
+    paths: ['release/production.json']
   workflow_dispatch:
     inputs:
       publish:
@@ -15,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/production-readiness'
+    if: github.ref == 'refs/heads/feature/production-readiness'
     runs-on: ubuntu-latest
     environment: dinahosting-produccion
     steps:
@@ -45,7 +46,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publicar con copia anterior y verificar
-        if: github.event_name == 'push' || inputs.publish
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/feature/production-readiness') || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
