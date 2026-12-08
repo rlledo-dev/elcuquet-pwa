@@ -1,0 +1,44 @@
+name: Verificar PWA publicada en producción
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/verify-live-production-pwa.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar archivos públicos y origen del catálogo
+        run: |
+          python - <<'PY'
+          import urllib.request,json,hashlib
+          base='https://elcuquet.net/pwa/'
+          def get(name):
+              url=base+name
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Production-Check'}),timeout=30) as f:
+                  assert f.status==200 and f.url==url,(name,f.status,f.url)
+                  raw=f.read()
+                  print(name or '/',f.headers.get('Content-Type'),len(raw),hashlib.sha256(raw).hexdigest())
+                  return raw
+          html=get('').decode()
+          assert 'manifest.webmanifest' in html and 'app.js' in html
+          m=json.loads(get('manifest.webmanifest'))
+          assert m['start_url']==m['scope']==m['id']=='/pwa/'
+          print('Version',json.loads(get('version.json')))
+          js=get('app.js').decode()
+          assert 'https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog' in js
+          assert 'pruebas-app.elcuquet.net' not in js and '/add-item' not in js
+          assert 'elcuquet-real-pwa-' in get('sw.js').decode()
+          get('style.css')
+          for n in ('icon-180.png','icon-192.png','icon-512.png'):
+              assert get(n).startswith(bytes.fromhex('89504e470d0a1a0a'))
+          assert get('logo.jpeg').startswith(bytes.fromhex('ffd8'))
+          catalog=json.loads(get('catalog.json'))
+          assert catalog['source']=='https://elcuquet.net'
+          print('Catalogo publicado',len(catalog['products']),len(catalog['categories']))
+          with urllib.request.urlopen('https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog',timeout=30) as f:
+              live=json.load(f)
+          assert live['source']=='https://elcuquet.net'
+          print('Catalogo vivo',len(live['products']),len(live['categories']),live['updatedAt'])
+          PY
