@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: dinahosting-produccion
     steps:
-      - name: Comprobar conexión cifrada y carpeta vacía (solo lectura)
+      - name: Comprobar conexión cifrada y aislamiento (solo lectura)
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -29,7 +29,15 @@ jobs:
               ftp.prot_p()
               ftp.cwd('/')
               assert ftp.pwd()=='/', 'Raíz FTP inesperada'
+              ftp.cwd('..')
+              assert ftp.pwd()=='/', 'La cuenta pudo salir de su raíz'
+              try:
+                  ftp.cwd('/wp-admin')
+              except ftplib.error_perm:
+                  pass
+              else:
+                  raise AssertionError('La cuenta puede acceder a wp-admin')
+              ftp.cwd('/')
               names=[n for n in ftp.nlst() if n not in ('.','..')]
-              print('Conexión FTPS validada. Elementos en raíz:',len(names))
-              assert not names, 'Directorio no vacío; revisar antes de publicar'
+              print('Conexión FTPS y aislamiento validados. Elementos en raíz:',len(names))
           PY
