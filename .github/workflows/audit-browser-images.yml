@@ -1,0 +1,29 @@
+name: Diagnosticar fotos en navegador real
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/audit-browser-images.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':390,'height':844})
+              page.on('pageerror',lambda e: print('JS ERROR',e))
+              page.on('requestfailed',lambda r: print('FAILED',r.url,r.failure))
+              page.on('response',lambda r: print('IMAGE RESPONSE',r.status,r.url) if r.request.resource_type=='image' else None)
+              page.goto('https://elcuquet.net/pwa/#producto/4418',wait_until='networkidle')
+              page.wait_for_timeout(2000)
+              print('DETAIL',page.locator('#detail').inner_text()[:1000])
+              print('IMAGES',page.locator('#detail img').evaluate_all('(imgs)=>imgs.map(i=>({src:i.src,loaded:i.complete,width:i.naturalWidth}))'))
+              print('VALIDATOR',page.evaluate("typeof validImage !== 'undefined' ? validImage('https://elcuquet.net/wp-content/uploads/2026/12/maquina-palomitas-vintage-negra.webp') : 'missing'"))
+              browser.close()
+          PY
