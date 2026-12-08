@@ -1,0 +1,35 @@
+name: Verificar FTPS de producción sin publicar
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/check-production-ftps.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: dinahosting-produccion
+    steps:
+      - name: Comprobar conexión cifrada y carpeta vacía (solo lectura)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import ftplib,ssl,os
+          host=os.environ['FTP_SERVER']
+          user=os.environ['FTP_USERNAME']
+          password=os.environ['FTP_PASSWORD']
+          assert host=='elcuquet-net.espacioseguro.com', 'Servidor inesperado o secreto ausente'
+          assert user=='pwa-real' and password, 'Usuario inesperado o secreto ausente'
+          with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
+              ftp.connect(host,21)
+              ftp.login(user,password)
+              ftp.prot_p()
+              ftp.cwd('/')
+              assert ftp.pwd()=='/', 'Raíz FTP inesperada'
+              names=[n for n in ftp.nlst() if n not in ('.','..')]
+              print('Conexión FTPS validada. Elementos en raíz:',len(names))
+              assert not names, 'Directorio no vacío; revisar antes de publicar'
+          PY
