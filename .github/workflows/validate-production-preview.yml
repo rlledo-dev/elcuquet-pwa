@@ -130,3 +130,9 @@ jobs:
           path: dist-production-preview/
           if-no-files-found: error
           retention-days: 30
+      - name: Validar preparación de despliegue FTPS
+        run: |
+          python -m py_compile scripts/prepare_production_deploy.py scripts/deploy_production_ftps.py
+          python scripts/prepare_production_deploy.py
+          node --check dist-production-preview/app.js
+          node --check dist-production-preview/sw.js
