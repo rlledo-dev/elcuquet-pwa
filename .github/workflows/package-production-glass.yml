@@ -1,0 +1,43 @@
+name: Preparar isla semitransparente producción 0.1.35
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/package-production-glass.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperar versión publicada y modificar solo la isla
+        run: |
+          python - <<'PY'
+          import urllib.request,json
+          from pathlib import Path
+          base='https://elcuquet.net/pwa/'
+          out=Path('patch');out.mkdir()
+          def get(n):
+              with urllib.request.urlopen(urllib.request.Request(base+n,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Glass-Builder'}),timeout=30) as f:
+                  assert f.status==200 and f.url==base+n
+                  return f.read().decode()
+          assert json.loads(get('version.json'))['version']=='0.1.34'
+          css=get('style.css')
+          assert 'nav.bottom{' in css and 'background:#050505;' in css
+          css += '\n/* Production glass dock: isolated override */\nnav.bottom{background:rgba(5,5,5,.72);-webkit-backdrop-filter:blur(16px) saturate(135%);backdrop-filter:blur(16px) saturate(135%);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 26px rgba(0,0,0,.24)}\nnav.bottom > a[aria-current="page"],nav.bottom > a[aria-current="page"]:hover{background:rgba(255,255,255,.19)}\nnav.bottom > :is(a,button):hover{background:rgba(255,255,255,.13)}\n'
+          (out/'style.css').write_text(css)
+          for n in ('app.js','index.html','sw.js','version.json'):
+              s=get(n)
+              assert '0.1.34' in s,n
+              if n=='app.js':
+                  assert 'https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog' in s and '/add-item' not in s
+              if n=='sw.js':assert 'elcuquet-real-pwa-' in s
+              (out/n).write_text(s.replace('0.1.34','0.1.35'))
+          print('Production patch: CSS and coordinated cache/version update only.')
+          PY
+          node --check patch/app.js
+          node --check patch/sw.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elcuquet-produccion-isla-0.1.35
+          path: patch/
+          if-no-files-found: error
