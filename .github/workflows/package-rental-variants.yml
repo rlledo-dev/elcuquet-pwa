@@ -1,0 +1,22 @@
+name: Empaquetar migración de alquiler de máquinas
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/package-rental-variants.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          php -l wordpress-candidates/ec-rental-variants/ec-rental-variants.php
+          cd wordpress-candidates
+          zip -r ../ec-rental-variants.zip ec-rental-variants
+          unzip -t ../ec-rental-variants.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ec-rental-variants
+          path: ec-rental-variants.zip
+          if-no-files-found: error
