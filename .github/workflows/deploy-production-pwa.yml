@@ -1,0 +1,53 @@
+name: Desplegar PWA de producción
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Publicar en producción
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: elcuquet-production-pwa
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/production-readiness'
+    runs-on: ubuntu-latest
+    environment: dinahosting-produccion
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compilar paquete seguro
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==11.3.0
+          python scripts/build_production_preview.py
+          python scripts/prepare_production_deploy.py
+          node --check dist-production-preview/app.js
+          node --check dist-production-preview/sw.js
+          python -m json.tool dist-production-preview/manifest.webmanifest >/dev/null
+          python -m json.tool dist-production-preview/version.json >/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-pwa
+          path: dist-production-preview/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publicar con copia anterior y verificar
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: python scripts/deploy_production_ftps.py
