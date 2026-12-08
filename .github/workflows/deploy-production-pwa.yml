@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Validar autorización de liberación desde Chat
         if: github.event_name == 'push'
         run: |
