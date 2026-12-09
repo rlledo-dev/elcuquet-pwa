@@ -1,33 +1,30 @@
-# Publicación de la PWA de producción (candidato)
+# Publicación de la PWA de producción desde Chat
 
-Estado: preparado en `feature/production-readiness`, sin publicación real verificada. La rama `main` corresponde a pruebas y no dispara este workflow.
+Estado verificado el 9 de diciembre de 2026: 0.1.37 publicada mediante [run 48252823073](https://github.com/rlledo-dev/elcuquet-pwa/actions/runs/48252823073), commit 9e6f115b75ec5d8e3c2d8b8b5f8690f1d829bfe3. Compras desactivadas. PR #2 abierto en borrador, sin fusionar. La rama main corresponde a pruebas.
 
-## Qué hace
+## Fuente y compilación
 
-`.github/workflows/deploy-production-pwa.yml` compila un paquete de catálogo real con compras desactivadas, comprueba sintaxis y recursos, y conserva un artefacto durante 30 días. Para publicar utiliza exclusivamente los secretos `FTP_SERVER`, `FTP_USERNAME` y `FTP_PASSWORD` del entorno `dinahosting-produccion`. La cuenta prevista es `pwa-real`, restringida a `www/pwa`. El script falla si puede entrar en `/wp-admin`.
+El código y los estilos residen en GitHub. Los cuatro recursos gráficos reales se archivaron sin cambios desde 0.1.37 mediante run 48253745549 en assets/production-brand/, con SHA-256 e integridad comprobados. Los scripts de preparación y validación del PR usan estos recursos locales. El icono de 512 px es el actualmente publicado, no un nuevo original de alta resolución. WooCommerce sigue siendo la fuente del catálogo, cuyo snapshot se obtiene y valida mediante GET durante la compilación.
 
-Antes de sobrescribir, descarga a memoria los once archivos que va a modificar. No usa `mirror --delete`. Después compara por SHA-256 cada archivo servido en `https://elcuquet.net/pwa/` con el paquete. Si una subida o verificación falla, restaura los archivos anteriores y borra solo los nuevos que creó ese intento. Un corte abrupto del runner puede impedir esta reversión automática; por eso se conserva el artefacto y se debe comprobar la publicación.
+## Publicación explícita desde Chat
 
-El `icon-512.png` de pruebas llegó truncado el 8 de diciembre de 2026. El paquete toma el icono de 512 px válido de la PWA real y lo verifica; si también fallara, reconstruye un icono desde el de 192 px.
+1. Cambiar código en feature/production-readiness e incrementar coherentemente la versión.
+2. Revisar diferencias y comprobar la validación del PR. No fusionar main.
+3. Obtener SHA completo de la cabecera validada.
+4. Actualizar exclusivamente release/production.json con {"publish":true,"approved_commit":"SHA_COMPLETO_DEL_HEAD_ANTES_DEL_MARCADOR","version":"VERSION_DE_VERSION_JSON"}.
+5. Comprobar workflow deploy-production-pwa.yml: autorización, compilación, artifact, FTPS y verificación HTTPS.
 
-## Publicación desde Chat con GitHub
+Los commits que no cambian el marcador no publican producción. La autorización del marcador exige el SHA exacto del padre y la versión de version.json. No utilizar el disparador manual para eludir esta autorización. El script comprueba la versión publicada para evitar regresiones. No habilitar compras ni fusionar el PR sin decisión expresa.
 
-La publicación por conector está diseñada como cambio explícito de `release/production.json` en la rama `feature/production-readiness`. Ese archivo **no existe aún**; crearlo o actualizarlo es el disparador. Su contenido debe ser:
+## Seguridad y restauración
 
-```json
-{"publish":true,"approved_commit":"SHA_COMPLETO_DEL_HEAD_ANTES_DEL_MARCADOR","version":"VERSION_DE_VERSION_JSON"}
-```
+Secretos FTP_SERVER, FTP_USERNAME, FTP_PASSWORD en entorno dinahosting-produccion; nunca mostrar ni introducir en código. Cuenta pwa-real con TLS y raíz restringida a www/pwa, sin acceso a wp-admin (run 48250390189). El script conserva en memoria los once archivos anteriores, publica sin borrado masivo y verifica SHA-256 por HTTPS. Intenta restaurar ante errores; un corte abrupto del runner puede impedirlo. Artefacto de publicación conservado 30 días. La restauración ante fallo simulado aún no está probada.
 
-El workflow comprueba que `approved_commit` sea exactamente el padre del commit que modifica el marcador y que `version` coincida con `version.json`; si no, falla antes de conectar por FTPS. Preparar el marcador únicamente después de revisar el diff, la versión y los secretos. Cualquier otro commit de la rama no publica producción. El disparador manual tiene `publish=false` por defecto y depende de que GitHub muestre el workflow en Actions.
+## Pendientes
 
-## Comprobaciones pendientes
-
-- Validación del PR completada en el run 48250400118: paquete de 11 archivos y catálogo real de 244 productos, 40 categorías y 1.144 variaciones. Aún falta probar el workflow de despliegue en modo sin publicación.
-- FTPS validado el 9 de diciembre (run 48250390189): `pwa-real` entra por TLS, no sale de su raíz ni accede a `/wp-admin`. El secreto tiene un salto de línea final; el código lo elimina al leerlo.
-- Verificar reversión ante un fallo simulado y funcionamiento de la PWA publicada, sin activar compras.
-- Comprobar una copia restaurable de WordPress de pruebas antes de actualizar WooCommerce 9.7.3. La cuenta actual no tiene acceso a UpdraftPlus; Jetpack Backup no ofrece copia para ese sitio.
-- Confirmar que el conector WordPress publica las capacidades WooCommerce tras una actualización compatible; no asumir que instalar un plugin propio basta.
-
-La rama candidata declara `0.1.34` y la PWA real tiene una verificación de `0.1.36`. El despliegue comprueba en vivo la versión antes de cualquier escritura y bloquea una regresión. Hay que reconciliar el código de la versión publicada antes de autorizar una liberación.
-
-No fusionar ni crear el marcador de publicación solo porque la validación de código esté en verde.
+- Validar la compilación con recursos versionados y comparar con 0.1.37 sin desplegar.
+- Probar restauración de forma aislada y conservar copia durable anterior.
+- Corregir por separado la dependencia de recursos de staging; no modificar main en esta fase.
+- Confirmar copia restaurable de WordPress de pruebas antes de actualizar WooCommerce 9.7.3 (UpdraftPlus no accesible con la cuenta actual).
+- Probar capacidades de escritura WooCommerce desde Chat. Jetpack no publica las operaciones necesarias actualmente.
+- Mantener compras de PWA desactivadas.
