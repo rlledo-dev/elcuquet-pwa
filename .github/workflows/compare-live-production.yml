@@ -1,0 +1,60 @@
+name: Comparar PWA real con candidato sin publicar
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/compare-live-production.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install Pillow==11.3.0
+          python scripts/build_production_preview.py
+          python scripts/prepare_production_deploy.py
+      - name: Comparar archivos públicos sin escrituras
+        run: |
+          python - <<'PY'
+          import difflib,hashlib,json,urllib.request
+          from pathlib import Path
+          base='https://elcuquet.net/pwa/'
+          out=Path('dist-production-preview')
+          live=Path('live-production-snapshot')
+          live.mkdir()
+          names=('version.json','index.html','app.js','style.css','sw.js','manifest.webmanifest','logo.jpeg','icon-180.png','icon-192.png','icon-512.png')
+          result={}
+          for name in names:
+              url=base+name
+              req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-ReadOnly-Comparison'})
+              with urllib.request.urlopen(req,timeout=30) as response:
+                  assert response.status==200 and response.url==url
+                  old=response.read(5*1024*1024+1)
+              assert 0<len(old)<=5*1024*1024
+              (live/name).write_bytes(old)
+              new=(out/name).read_bytes()
+              result[name]={'live_sha256':hashlib.sha256(old).hexdigest(),'candidate_sha256':hashlib.sha256(new).hexdigest(),'same':old==new,'live_bytes':len(old),'candidate_bytes':len(new)}
+              print(name, 'SAME' if old==new else 'DIFFERENT',len(old),len(new))
+              if name.endswith(('.js','.css','.html','.json','.webmanifest')) and old!=new:
+                  a=old.decode('utf-8').splitlines(keepends=True)
+                  b=new.decode('utf-8').splitlines(keepends=True)
+                  diff=''.join(difflib.unified_diff(a,b,fromfile='live/'+name,tofile='candidate/'+name))
+                  (live/(name+'.diff')).write_text(diff)
+                  print('DIFF',name,'lines',len(diff.splitlines()))
+          result['live_version']=json.loads((live/'version.json').read_text())['version']
+          result['candidate_version']=json.loads((out/'version.json').read_text())['version']
+          (live/'comparison.json').write_text(json.dumps(result,indent=2))
+          print('VERSIONS',result['live_version'],result['candidate_version'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-production-comparison
+          path: live-production-snapshot/
+          if-no-files-found: error
+          retention-days: 7
