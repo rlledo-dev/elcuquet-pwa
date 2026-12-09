@@ -20,7 +20,7 @@ jobs:
           import ftplib,ssl,os
           host=os.environ['FTP_SERVER']
           user=os.environ['FTP_USERNAME']
-          password=os.environ['FTP_PASSWORD']
+          password=os.environ['FTP_PASSWORD'].rstrip('\r\n')
           assert host=='elcuquet-net.espacioseguro.com', 'Servidor inesperado o secreto ausente'
           assert user=='pwa-real' and password, 'Usuario inesperado o secreto ausente'
           with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
