@@ -60,10 +60,11 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
             backup[name] = buffer.getvalue()
     uploaded = []
     try:
-        for name, path in files.items():
+        for name in sorted(files, key=lambda n: (n == "version.json", n == "sw.js", n)):
+            path = files[name]
+            uploaded.append(name)  # Track before STOR: a failed transfer may truncate the target.
             with path.open("rb") as source:
                 ftp.storbinary("STOR " + name, source)
-            uploaded.append(name)
         for name, path in files.items():
             url = "https://elcuquet.net/pwa/" + name + "?verify=" + str(time.time_ns())
             for attempt in range(3):
@@ -76,10 +77,19 @@ with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
             else:
                 raise RuntimeError("Published file differs: " + name)
     except Exception:
-        for name in uploaded:
-            if name in backup:
-                ftp.storbinary("STOR " + name, io.BytesIO(backup[name]))
-            else:
-                ftp.delete(name)  # Only files created by this failed attempt.
+        failures = []
+        for name in reversed(uploaded):
+            try:
+                if name in backup:
+                    ftp.storbinary("STOR " + name, io.BytesIO(backup[name]))
+                    check = io.BytesIO()
+                    ftp.retrbinary("RETR " + name, check.write)
+                    assert check.getvalue() == backup[name], name
+                elif name in {n.rsplit("/", 1)[-1] for n in ftp.nlst()}:
+                    ftp.delete(name)  # Only files created by this failed attempt.
+            except Exception as error:
+                failures.append((name, str(error)))
+        if failures:
+            raise RuntimeError(f"Incomplete rollback: {failures}")
         raise
 print("Production PWA verified; no checkout enabled.")
