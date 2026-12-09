@@ -1,3 +1,8 @@
+/* Production glass dock: isolated override */
+nav.bottom{background:rgba(5,5,5,.72);-webkit-backdrop-filter:blur(16px) saturate(135%);backdrop-filter:blur(16px) saturate(135%);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 26px rgba(0,0,0,.24)}
+nav.bottom > a[aria-current="page"],nav.bottom > a[aria-current="page"]:hover{background:rgba(255,255,255,.19)}
+nav.bottom > :is(a,button):hover{background:rgba(255,255,255,.13)}
+
 /* Production Liquid Glass 0.1.36 */
 nav.bottom{
   box-sizing:border-box;
