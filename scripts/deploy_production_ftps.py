@@ -10,7 +10,7 @@ import urllib.request
 
 host = os.environ["FTP_SERVER"]
 user = os.environ["FTP_USERNAME"]
-password = os.environ["FTP_PASSWORD"]
+password = os.environ["FTP_PASSWORD"].rstrip("\r\n")
 assert host == "elcuquet-net.espacioseguro.com" and user == "pwa-real" and password
 directory = Path("dist-production-preview")
 expected = {"index.html", "app.js", "style.css", "sw.js", "manifest.webmanifest",
