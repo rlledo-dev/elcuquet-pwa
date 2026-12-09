@@ -1,38 +1,25 @@
 """Prepare the real catalog and brand assets for the isolated production build."""
 import datetime
+import hashlib
 import json
 import urllib.request
 from pathlib import Path
 from PIL import Image
 
 out = Path("dist-production-preview")
-source = "https://pruebas-app.elcuquet.net/app/"
+brand = Path(__file__).resolve().parents[1] / "assets" / "production-brand"
+hashes = json.loads((brand / "SHA256SUMS.json").read_text())
 for name in ("logo.jpeg", "icon-180.png", "icon-192.png", "icon-512.png"):
-    asset_url = ("https://elcuquet.net/pwa/icon-512.png" if name == "icon-512.png"
-                 else source + name)
-    with urllib.request.urlopen(asset_url, timeout=30) as response:
-        assert response.status == 200 and response.url == asset_url
-        data = response.read(5 * 1024 * 1024 + 1)
-    assert 0 < len(data) <= 5 * 1024 * 1024
+    data = (brand / name).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == hashes[name], name
+    with Image.open(brand / name) as image:
+        if name == "logo.jpeg":
+            assert image.format == "JPEG"
+        else:
+            size = int(name.split("-")[1].split(".")[0])
+            assert image.format == "PNG" and image.size == (size, size)
+        image.verify()
     (out / name).write_bytes(data)
-    try:
-        with Image.open(out / name) as image:
-            if name == "logo.jpeg":
-                assert image.format == "JPEG"
-            else:
-                size = int(name.split("-")[1].split(".")[0])
-                assert image.format == "PNG" and image.size == (size, size)
-            image.verify()
-    except (OSError, AssertionError):
-        if name != "icon-512.png":
-            raise
-        # The staging 512px file is truncated; derive a valid icon from the verified 192px brand asset.
-        with Image.open(out / "icon-192.png") as original:
-            original.resize((512, 512), Image.Resampling.LANCZOS).save(out / name, format="PNG")
-        with Image.open(out / name) as image:
-            assert image.size == (512, 512) and image.format == "PNG"
-            image.verify()
-        print("Rebuilt icon-512.png from verified icon-192.png")
 
 manifest = out / "manifest.webmanifest"
 data = json.loads(manifest.read_text())
