@@ -2,6 +2,7 @@
 import ftplib
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import ssl
@@ -19,6 +20,23 @@ expected = {"index.html", "app.js", "style.css", "sw.js", "manifest.webmanifest"
 files = {p.name: p for p in directory.iterdir()}
 assert set(files) == expected
 assert all(p.is_file() and p.stat().st_size for p in files.values())
+
+# Refuse to replace a newer live version. This check runs before any FTPS write.
+candidate_version = json.loads(files["version.json"].read_text())["version"]
+def version_parts(value):
+    parts = value.split(".")
+    assert len(parts) == 3 and all(part.isdecimal() for part in parts), value
+    return tuple(map(int, parts))
+live_url = "https://elcuquet.net/pwa/version.json"
+with urllib.request.urlopen(
+    urllib.request.Request(live_url, headers={"Cache-Control": "no-cache"}),
+    timeout=30,
+) as response:
+    assert response.status == 200 and response.url == live_url
+    live_version = json.loads(response.read(4096))["version"]
+assert version_parts(candidate_version) >= version_parts(live_version), (
+    f"Refusing production downgrade: candidate {candidate_version}, live {live_version}"
+)
 
 with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
     ftp.connect(host, 21)
