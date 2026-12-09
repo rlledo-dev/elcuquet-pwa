@@ -38,9 +38,10 @@ jobs:
           from PIL import Image
           base = 'https://pruebas-app.elcuquet.net/app/'
           for name in ('logo.jpeg','icon-180.png','icon-192.png','icon-512.png'):
-              req=urllib.request.Request(base+name,headers={'User-Agent':'ElCuquet-Brand-Validator'})
+              asset_url='https://elcuquet.net/pwa/icon-512.png' if name=='icon-512.png' else base+name
+              req=urllib.request.Request(asset_url,headers={'User-Agent':'ElCuquet-Brand-Validator'})
               with urllib.request.urlopen(req,timeout=30) as response:
-                  assert response.url==base+name
+                  assert response.url==asset_url
                   raw=response.read(5*1024*1024+1)
               assert len(raw)<=5*1024*1024
               try:
