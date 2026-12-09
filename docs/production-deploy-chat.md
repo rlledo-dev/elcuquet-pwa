@@ -22,10 +22,12 @@ El workflow comprueba que `approved_commit` sea exactamente el padre del commit 
 
 ## Comprobaciones pendientes
 
-- Ejecutar una validación independiente del workflow nuevo sin publicar; la validación del PR solo comprobó los scripts y el paquete.
-- Confirmar que los secretos de `dinahosting-produccion` corresponden a la cuenta restringida.
+- Validación del PR completada en el run 48250400118: paquete de 11 archivos y catálogo real de 244 productos, 40 categorías y 1.144 variaciones. Aún falta probar el workflow de despliegue en modo sin publicación.
+- FTPS validado el 9 de diciembre (run 48250390189): `pwa-real` entra por TLS, no sale de su raíz ni accede a `/wp-admin`. El secreto tiene un salto de línea final; el código lo elimina al leerlo.
 - Verificar reversión ante un fallo simulado y funcionamiento de la PWA publicada, sin activar compras.
 - Comprobar una copia restaurable de WordPress de pruebas antes de actualizar WooCommerce 9.7.3. La cuenta actual no tiene acceso a UpdraftPlus; Jetpack Backup no ofrece copia para ese sitio.
 - Confirmar que el conector WordPress publica las capacidades WooCommerce tras una actualización compatible; no asumir que instalar un plugin propio basta.
+
+La rama candidata declara `0.1.34` y la PWA real tiene una verificación de `0.1.36`. El despliegue comprueba en vivo la versión antes de cualquier escritura y bloquea una regresión. Hay que reconciliar el código de la versión publicada antes de autorizar una liberación.
 
 No fusionar ni crear el marcador de publicación solo porque la validación de código esté en verde.
