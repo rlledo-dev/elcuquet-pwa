@@ -29,39 +29,26 @@ jobs:
           python -m json.tool dist-production-preview/manifest.webmanifest >/dev/null
           python -m json.tool dist-production-preview/version.json >/dev/null
           git diff --exit-code -- app.js index.html sw.js style.css manifest.webmanifest version.json
-      - name: Recuperar recursos gráficos originales del despliegue existente
+      - name: Validar recursos gráficos versionados
         run: |
           pip install Pillow==11.3.0
           python - <<'PY'
-          import io, urllib.request
+          import hashlib,json,shutil
           from pathlib import Path
           from PIL import Image
-          base = 'https://pruebas-app.elcuquet.net/app/'
+          brand=Path('assets/production-brand')
+          hashes=json.loads((brand/'SHA256SUMS.json').read_text())
           for name in ('logo.jpeg','icon-180.png','icon-192.png','icon-512.png'):
-              asset_url='https://elcuquet.net/pwa/icon-512.png' if name=='icon-512.png' else base+name
-              req=urllib.request.Request(asset_url,headers={'User-Agent':'ElCuquet-Brand-Validator'})
-              with urllib.request.urlopen(req,timeout=30) as response:
-                  assert response.url==asset_url
-                  raw=response.read(5*1024*1024+1)
-              assert len(raw)<=5*1024*1024
-              try:
-                  with Image.open(io.BytesIO(raw)) as im:
-                      if name=='logo.jpeg':
-                          assert im.format=='JPEG'
-                      else:
-                          size=int(name.split('-')[1].split('.')[0])
-                          assert im.format=='PNG' and im.size==(size,size)
-                      im.verify()
-              except (OSError,AssertionError):
-                  if name!='icon-512.png': raise
-                  with Image.open('dist-production-preview/icon-192.png') as im:
-                      output=io.BytesIO()
-                      im.resize((512,512),Image.Resampling.LANCZOS).save(output,format='PNG')
-                      raw=output.getvalue()
-                  with Image.open(io.BytesIO(raw)) as im: im.verify()
-                  print('icon-512.png rebuilt from verified 192px brand asset')
-              Path('dist-production-preview',name).write_bytes(raw)
-              print(name, len(raw), 'verified')
+              p=brand/name
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==hashes[name]
+              with Image.open(p) as im:
+                  if name=='logo.jpeg':
+                      assert im.format=='JPEG'
+                  else:
+                      size=int(name.split('-')[1].split('.')[0])
+                      assert im.format=='PNG' and im.size==(size,size)
+                  im.verify()
+              shutil.copyfile(p,Path('dist-production-preview')/name)
           PY
       - name: Obtener y validar catálogo real (solo GET)
         run: |
