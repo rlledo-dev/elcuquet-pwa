@@ -25,6 +25,8 @@ def build():
     assert n == 1, 'Category overrides changed'
     js = replace_once(js, "norm(c.name)==='celebraciones especiales'?'Montajes completos':text(c.name)", "text(c.name)")
     js = replace_once(js, "norm(c.name)==='globos'?'Arco de globos en una puerta de entrada':text(c.name)", "text(c.name)")
+    assert js.count('p.id+" · "+text(p.name)') == 2
+    js = js.replace('p.id+" · "+text(p.name)', 'text(p.name)')
     js = js.replace(STAGING, ORIGIN).replace(r'pruebas-app\.elcuquet\.net', r'elcuquet\.net')
     js = js.replace('elcuquet-cart-test-v1','elcuquet-cart-production-preview-v1').replace('elcuquet-live-catalog-v1','elcuquet-production-preview-catalog-v1')
     js = replace_once(js, "cartItems.length&&location.origin==='https://elcuquet.net'", "false")
@@ -51,6 +53,11 @@ def build():
     (OUT / 'manifest.webmanifest').write_text(json.dumps(manifest,ensure_ascii=False))
     for name in ('style.css','version.json'):
         shutil.copyfile(ROOT / name, OUT / name)
+    # Keep the dock styling already published in the real PWA.
+    css = OUT / 'style.css'
+    glass = (ROOT / 'scripts' / 'production-glass.css').read_text()
+    assert 'Production Liquid Glass' not in css.read_text()
+    css.write_text(css.read_text().rstrip() + '\n\n' + glass)
     for p in OUT.iterdir():
         if p.suffix in ('.png','.jpeg'):
             assert p.stat().st_size > 0, p.name
