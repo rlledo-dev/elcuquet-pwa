@@ -8,8 +8,10 @@ from PIL import Image
 out = Path("dist-production-preview")
 source = "https://pruebas-app.elcuquet.net/app/"
 for name in ("logo.jpeg", "icon-180.png", "icon-192.png", "icon-512.png"):
-    with urllib.request.urlopen(source + name, timeout=30) as response:
-        assert response.status == 200 and response.url == source + name
+    asset_url = ("https://elcuquet.net/pwa/icon-512.png" if name == "icon-512.png"
+                 else source + name)
+    with urllib.request.urlopen(asset_url, timeout=30) as response:
+        assert response.status == 200 and response.url == asset_url
         data = response.read(5 * 1024 * 1024 + 1)
     assert 0 < len(data) <= 5 * 1024 * 1024
     (out / name).write_bytes(data)
