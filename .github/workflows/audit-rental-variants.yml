@@ -1,0 +1,24 @@
+name: Consultar modalidades de alquiler de máquinas
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/audit-rental-variants.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import json,urllib.request
+          def get(u):
+              with urllib.request.urlopen(urllib.request.Request(u,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Audit'}),timeout=30) as f:return json.load(f)
+          origin='https://elcuquet.net'
+          for i in [4418,4596]:
+              p=get(f'{origin}/wp-json/wc/store/v1/products/{i}')
+              print('PRODUCT',json.dumps({k:p.get(k) for k in ('id','name','type','prices','attributes','variations','description','short_description','is_in_stock','is_purchasable')},ensure_ascii=False))
+          o=get(origin+'/wp-json/elcuquet-pwa/v1/catalog')
+          for p in o['products']:
+              if p['id'] in [4418,4596]:print('SYNC',json.dumps({k:p.get(k) for k in ('id','name','type','prices','attributes','variations','variantDetails')},ensure_ascii=False))
+          PY

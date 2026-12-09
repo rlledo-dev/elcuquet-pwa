@@ -1,0 +1,66 @@
+{
+  "renames": {
+    "celebraciones-especiales": "Montajes completos",
+    "detalles-personalizados": "Regalos personalizados",
+    "especialidades-con-chuches": "Chuches y dulces"
+  },
+  "creates": [
+    {
+      "slug": "alquiler-de-maquinas",
+      "name": "Alquiler de máquinas",
+      "parent": null
+    },
+    {
+      "slug": "tartas",
+      "name": "Tartas",
+      "parent": "especialidades-con-chuches"
+    },
+    {
+      "slug": "decoracion-de-fiestas",
+      "name": "Decoración de fiestas",
+      "parent": null
+    }
+  ],
+  "moves": {
+    "detalles-personalizados": [
+      "bolsa-yute",
+      "bolsas-algodon",
+      "cirios",
+      "elige-tu-diseno",
+      "personalizacion",
+      "tarta-panales",
+      "tazas",
+      "varios-modelos"
+    ],
+    "especialidades-con-chuches": [
+      "brochetas",
+      "tarta-de-chuches"
+    ],
+    "globos": [
+      "formas-foil",
+      "globos-happy-birthday",
+      "latex",
+      "montajes-con-globos"
+    ],
+    "decoracion-de-fiestas": [
+      "banners-y-flecos",
+      "cubiertos",
+      "decoracion-mesa",
+      "decoracion-sala",
+      "guirnaldas-y-banderines",
+      "manteles",
+      "pajitas-papel",
+      "platos",
+      "servilletas",
+      "vasos",
+      "velas-y-bengalas"
+    ]
+  },
+  "preserve": [
+    "novedades",
+    "solo-recogida-en-tienda",
+    "hinchado-con-helio-globos",
+    "pinatas"
+  ],
+  "mode": "read-only simulation; preserve all existing slugs and product assignments; no deletion"
+}

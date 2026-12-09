@@ -1,0 +1,27 @@
+name: Auditar palomitas en producción
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/audit-popcorn.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import json,urllib.request
+          for u in ['https://elcuquet.net/pwa/catalog.json','https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog','https://elcuquet.net/wp-json/wc/store/v1/products?search=palomitas']:
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'ElCuquet-Audit','Cache-Control':'no-cache'}),timeout=30) as f: o=json.load(f)
+                  print('SOURCE',u)
+                  for p in (o if isinstance(o,list) else o['products']):
+                      if 'palomita' in p['name'].lower() or p['id']==4418:
+                          print(json.dumps({k:p.get(k) for k in ['id','name','prices','images','is_in_stock','is_purchasable','permalink','type','variantDetails']},ensure_ascii=False))
+                          for i in p.get('images',[]):
+                              try:
+                                  with urllib.request.urlopen(urllib.request.Request(i['src'],headers={'User-Agent':'ElCuquet-Audit'}),timeout=15) as f: print('IMAGE',f.status,f.headers.get('Content-Type'),f.read(12).hex())
+                              except Exception as e: print('IMAGE ERROR',str(e))
+              except Exception as e: print('SOURCE ERROR',str(e))
+          PY

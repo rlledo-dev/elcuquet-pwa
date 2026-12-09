@@ -1,0 +1,29 @@
+name: Preparar portadas de categorías sin publicar
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/package_category_covers.py'
+      - '.github/workflows/package-category-covers.yml'
+permissions:
+  contents: read
+jobs:
+  covers:
+    if: github.event.pull_request.head.ref == 'feature/production-readiness' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow==11.3.0
+      - run: python scripts/package_category_covers.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: category-cover-package
+          path: category-cover-package/
+          if-no-files-found: error

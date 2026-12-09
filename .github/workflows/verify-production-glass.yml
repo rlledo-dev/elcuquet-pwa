@@ -1,0 +1,28 @@
+name: Verificar isla semitransparente publicada
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/verify-production-glass.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request,json
+          base='https://elcuquet.net/pwa/'
+          def get(n):
+              with urllib.request.urlopen(urllib.request.Request(base+n,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Glass-Check'}),timeout=30) as f:
+                  assert f.status==200 and f.url==base+n
+                  return f.read().decode()
+          assert json.loads(get('version.json'))['version']=='0.1.35'
+          css=get('style.css')
+          assert 'rgba(5,5,5,.72)' in css and 'backdrop-filter:blur(16px)' in css
+          for n in ('app.js','index.html','sw.js'):
+              assert '0.1.35' in get(n),n
+          assert 'https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog' in get('app.js')
+          assert '/add-item' not in get('app.js')
+          print('VERIFIED production 0.1.35, glass dock, coherent cache versions, real catalogue, checkout disabled')
+          PY

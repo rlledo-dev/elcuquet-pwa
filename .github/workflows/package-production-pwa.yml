@@ -1,0 +1,60 @@
+name: Preparar PWA real en /pwa/ sin activar compras
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/package-production-pwa.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-preview-complete
+          run-id: 47173116122
+          github-token: ${{ github.token }}
+          path: verified-brand
+      - name: Compilar catálogo real aislado
+        run: |
+          set -euo pipefail
+          python scripts/build_production_preview.py
+          pip install Pillow==11.3.0
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import json, shutil, urllib.request, datetime
+          d=Path('dist-production-preview')
+          for n in ('logo.jpeg','icon-180.png','icon-192.png','icon-512.png'):
+              p=Path('verified-brand',n)
+              with Image.open(p) as im:
+                  assert im.format==('JPEG' if n=='logo.jpeg' else 'PNG')
+                  if n!='logo.jpeg':
+                      size=int(n.split('-')[1].split('.')[0]); assert im.size==(size,size)
+                  im.verify()
+              shutil.copyfile(p,d/n)
+          p=d/'manifest.webmanifest'; m=json.loads(p.read_text());m.update(id='/pwa/',scope='/pwa/',start_url='/pwa/',name='El Cuquet',description='Catálogo de El Cuquet.');p.write_text(json.dumps(m,ensure_ascii=False))
+          p=d/'app.js'; s=p.read_text().replace('p.id+" · "+text(p.name)','text(p.name)').replace('elcuquet-cart-production-preview-v1','elcuquet-pwa-real-cart-v1').replace('elcuquet-production-preview-catalog-v1','elcuquet-pwa-real-catalog-v1');p.write_text(s)
+          p=d/'sw.js';s=p.read_text().replace('elcuquet-production-preview-pwa-','elcuquet-real-pwa-');p.write_text(s)
+          u='https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog'
+          with urllib.request.urlopen(urllib.request.Request(u,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Production-PWA'}),timeout=60) as f:
+              assert f.url==u; data=json.load(f)
+          assert data['source']=='https://elcuquet.net' and data['products'] and data['categories']
+          age=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(data['updatedAt'].replace('Z','+00:00'))).total_seconds()
+          assert -120<=age<=1800,age
+          raw=json.dumps(data,ensure_ascii=False); assert 'pruebas-app.elcuquet.net' not in raw
+          (d/'catalog.json').write_text(raw)
+          print('PRODUCTOS',len(data['products']),'CATEGORIAS',len(data['categories']))
+          assert '/add-item' not in (d/'app.js').read_text()
+          PY
+          node --check dist-production-preview/app.js
+          node --check dist-production-preview/sw.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elcuquet-pwa-produccion-catalogo
+          path: dist-production-preview/
+          if-no-files-found: error

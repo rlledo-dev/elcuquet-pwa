@@ -1,0 +1,74 @@
+name: Preparar fotografías de los 35 productos
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/package-product-photos.yml']
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar validador de imágenes
+        run: python -m pip install Pillow
+      - name: Descargar originales y verificar imágenes
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.parse, pathlib, concurrent.futures
+          from PIL import Image, ImageOps
+          import io, hashlib
+          ids=[4601,4603,4595,4588,4567,4562,4564,4559,4558,4557,4555,4554,4553,4552,4551,4540,4538,4537,4536,4535,4534,4533,4531,4530,4529,4528,4527,4493,4492,4497,4496,4494,4483,4481,4475]
+          base='https://pruebas-app.elcuquet.net'
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'ElCuquet migration verification'})
+              with urllib.request.urlopen(req,timeout=45) as f: return f.read()
+          products=json.loads(get(base+'/wp-json/wc/store/v1/products?per_page=100&include='+','.join(map(str,ids))))
+          assert {p['id'] for p in products}==set(ids)
+          mapping={p['name']:[i['src'] for i in p['images']] for p in products}
+          urls=list(dict.fromkeys(u for v in mapping.values() for u in v))
+          assert sum(map(len,mapping.values()))==78 and len(urls)==71,(sum(map(len,mapping.values())),len(urls))
+          dest=pathlib.Path('package');dest.mkdir(parents=True)
+          names={u:urllib.parse.unquote(urllib.parse.urlsplit(u).path.rsplit('/',1)[1]).rsplit('.',1)[0]+'.webp' for u in urls}
+          assert len(set(names.values()))==len(urls), 'Colisión de nombres'
+          batches={u:1+i//24 for i,u in enumerate(urls)}
+          for n in (1,2,3): (dest/f'lote-{n}').mkdir()
+          def download(u):
+              p=urllib.parse.urlsplit(u)
+              assert p.scheme=='https' and p.hostname=='pruebas-app.elcuquet.net' and p.path.startswith('/wp-content/uploads/')
+              name=urllib.parse.unquote(p.path.rsplit('/',1)[1])
+              data=get(urllib.parse.quote(u,safe=':/%?=&'))
+              target=dest/f'lote-{batches[u]}'/names[u]
+              with Image.open(io.BytesIO(data)) as original:
+                  original.verify()
+              with Image.open(io.BytesIO(data)) as original:
+                  im=ImageOps.exif_transpose(original)
+                  im.thumbnail((1200,1200),Image.Resampling.LANCZOS)
+                  im=im.convert('RGBA' if 'A' in im.getbands() or 'transparency' in im.info else 'RGB')
+                  im.save(target,'WEBP',quality=90,method=6)
+              with Image.open(target) as check: check.verify()
+              print(name,len(data),'->',target.name,target.stat().st_size)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex: list(ex.map(download,urls))
+          assert len(list(dest.glob('lote-*/*.webp')))==71
+          manifest={k:[{'source':u,'filename':names[u],'batch':batches[u]} for u in v] for k,v in mapping.items()}
+          pathlib.Path('package/mapa.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
+          print('TOTAL',sum(p.stat().st_size for p in dest.glob('lote-*/*.webp')))
+          print('MAPA',json.dumps(manifest,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elcuquet-fotos-webp-lote-1
+          path: package/lote-1/*.webp
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elcuquet-fotos-webp-lote-2
+          path: package/lote-2/*.webp
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elcuquet-fotos-webp-lote-3
+          path: package/lote-3/*.webp
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elcuquet-mapa-fotos
+          path: package/mapa.json
+          if-no-files-found: error

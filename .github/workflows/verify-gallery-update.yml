@@ -1,0 +1,58 @@
+name: Verificar galerías de producción sin escrituras
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/verify-gallery-update.yml']
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json, urllib.request, collections, pathlib, html
+          base='https://elcuquet.net'
+          def get(path):
+              with urllib.request.urlopen(urllib.request.Request(base+path,headers={'User-Agent':'ElCuquet gallery verification','Cache-Control':'no-cache'}),timeout=60) as f: return json.load(f)
+          rows=json.loads(pathlib.Path('migration/product-media-map.json').read_text())
+          products=[]
+          for page in range(1,20):
+              batch=get('/wp-json/wc/store/v1/products?per_page=100&page='+str(page))
+              products.extend(batch)
+              if len(batch)<100: break
+          else: raise RuntimeError('pagination limit')
+          by=collections.defaultdict(list)
+          for p in products: by[html.unescape(p['name'])].append(p)
+          errors=[]; total=0; result=[]
+          for row in rows:
+              candidates=by[html.unescape(row['name'])]
+              if len(candidates)!=1:
+                  errors.append((row['name'],'match count',len(candidates)));continue
+              p=candidates[0]; expected=[i['id'] for i in row['images']]; actual=[i['id'] for i in p['images']]
+              total+=len(actual)
+              if actual!=expected: errors.append((p['name'],'gallery mismatch',expected,actual))
+              if p['is_in_stock'] or p.get('is_on_backorder'): errors.append((p['name'],'stock/backorder'))
+              result.append({'id':p['id'],'name':p['name'],'images':actual,'expected':expected,'is_in_stock':p['is_in_stock']})
+          print('VERIFICATION',json.dumps({'products':len(products),'matched':len(result),'images':total,'errors':errors},ensure_ascii=False))
+          pathlib.Path('gallery-verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          assert len(result)==35 and total==78 and not errors
+          snap=get('/wp-json/elcuquet-pwa/v1/catalog')
+          assert snap['source']==base
+          index={p['id']:p for p in snap['products']}
+          for row in result:
+              p=index[row['id']]
+              assert [i['id'] for i in p['images']]==row['expected'],row['name']
+              assert p['is_in_stock'] is False
+          slugs={c['slug'] for c in snap['categories']}
+          assert {'celebraciones-especiales','globos','alquiler-de-maquinas','decoracion-de-fiestas','especialidades-con-chuches','detalles-personalizados'}<=slugs
+          assert len(index)==244
+          print('SNAPSHOT',json.dumps({'products':len(index),'categories':len(slugs),'updated':snap['updatedAt'],'verified_images':78}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gallery-verification
+          path: gallery-verification.json
+          if-no-files-found: warn
+
+# Recheck following successful native media association.

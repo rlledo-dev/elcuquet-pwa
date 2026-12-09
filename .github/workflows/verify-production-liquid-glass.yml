@@ -1,0 +1,28 @@
+name: Verificar Liquid Glass publicado 0.1.36
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/verify-production-liquid-glass.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request,json
+          base='https://elcuquet.net/pwa/'
+          def get(n):
+              with urllib.request.urlopen(urllib.request.Request(base+n,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Glass-Check'}),timeout=30) as f:
+                  assert f.status==200 and f.url==base+n
+                  return f.read().decode()
+          assert json.loads(get('version.json'))['version']=='0.1.36'
+          css=get('style.css')
+          assert 'rgba(22,22,28,.32)' in css and 'blur(28px)' in css
+          for n in ('app.js','index.html','sw.js'):
+              assert '0.1.36' in get(n),n
+          js=get('app.js')
+          assert 'https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog' in js and '/add-item' not in js
+          print('VERIFIED production 0.1.36 Liquid Glass, catalogue real, checkout disabled')
+          PY

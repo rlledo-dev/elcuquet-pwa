@@ -1,0 +1,55 @@
+name: Consolidar recursos gráficos de producción en GitHub
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/vendor-production-brand.yml']
+permissions:
+  contents: write
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install Pillow==11.3.0
+      - name: Recuperar exclusivamente recursos públicos de la versión real y validar
+        run: |
+          python - <<'PY'
+          import urllib.request,json,hashlib,io
+          from pathlib import Path
+          from PIL import Image
+          base='https://elcuquet.net/pwa/'
+          out=Path('assets/production-brand')
+          out.mkdir(parents=True,exist_ok=True)
+          def get(name):
+              url=base+name
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Brand-Archive'}),timeout=30) as f:
+                  assert f.status==200 and f.url==url
+                  raw=f.read(5*1024*1024+1)
+              assert 0<len(raw)<=5*1024*1024
+              return raw
+          assert json.loads(get('version.json'))['version']=='0.1.37'
+          hashes={}
+          for name in ('logo.jpeg','icon-180.png','icon-192.png','icon-512.png'):
+              raw=get(name)
+              with Image.open(io.BytesIO(raw)) as im:
+                  if name=='logo.jpeg':
+                      assert im.format=='JPEG'
+                  else:
+                      size=int(name.split('-')[1].split('.')[0])
+                      assert im.format=='PNG' and im.size==(size,size)
+                  im.verify()
+              (out/name).write_bytes(raw)
+              hashes[name]=hashlib.sha256(raw).hexdigest()
+          (out/'SHA256SUMS.json').write_text(json.dumps(hashes,indent=2)+'\n')
+          print(hashes)
+          PY
+      - name: Versionar solo los recursos gráficos en la rama candidata
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f assets/production-brand/
+          git diff --cached --stat
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Versionar recursos gráficos reales de PWA 0.1.37"
+          git push origin HEAD:refs/heads/feature/production-readiness

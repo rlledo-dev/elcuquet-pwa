@@ -1,0 +1,75 @@
+name: Preparar Liquid Glass producción 0.1.36
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['.github/workflows/package-production-liquid-glass.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preparar cristal translúcido y copia de reversión
+        run: |
+          python - <<'PY'
+          import urllib.request,json
+          from pathlib import Path
+          base='https://elcuquet.net/pwa/'
+          out=Path('patch');out.mkdir()
+          backup=Path('backup');backup.mkdir()
+          def get(n):
+              with urllib.request.urlopen(urllib.request.Request(base+n,headers={'Cache-Control':'no-cache','User-Agent':'ElCuquet-Glass-Builder'}),timeout=30) as f:
+                  assert f.status==200 and f.url==base+n
+                  return f.read().decode()
+          assert json.loads(get('version.json'))['version']=='0.1.35'
+          css=get('style.css')
+          assert 'rgba(5,5,5,.72)' in css
+          (backup/'style.css').write_text(css)
+          css += """
+          /* Production Liquid Glass 0.1.36 */
+          nav.bottom{
+            box-sizing:border-box;
+            background:rgba(35,35,42,.78);
+            border:1px solid rgba(255,255,255,.48);
+            box-shadow:0 10px 32px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 2px rgba(255,255,255,.12);
+          }
+          @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+            nav.bottom{
+              background:linear-gradient(165deg,rgba(255,255,255,.27),rgba(255,255,255,.025) 46%,rgba(255,255,255,.10)),rgba(22,22,28,.32);
+              -webkit-backdrop-filter:blur(28px) saturate(180%) brightness(.83);
+              backdrop-filter:blur(28px) saturate(180%) brightness(.83);
+            }
+          }
+          nav.bottom > a[aria-current="page"],nav.bottom > a[aria-current="page"]:hover{
+            background:linear-gradient(165deg,rgba(255,255,255,.30),rgba(255,255,255,.13));
+            box-shadow:inset 0 1px 1px rgba(255,255,255,.32),0 2px 6px rgba(0,0,0,.08);
+          }
+          nav.bottom > :is(a,button):hover{background:rgba(255,255,255,.18)}
+          nav.bottom > :is(a,button) svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.65))}
+          nav.bottom .dock-version{color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+          @media (prefers-reduced-transparency:reduce){
+            nav.bottom{background:#38383e;-webkit-backdrop-filter:none;backdrop-filter:none}
+          }
+          """
+          (out/'style.css').write_text(css)
+          for n in ('app.js','index.html','sw.js','version.json'):
+              s=get(n)
+              assert '0.1.35' in s,n
+              if n=='app.js':
+                  assert 'https://elcuquet.net/wp-json/elcuquet-pwa/v1/catalog' in s and '/add-item' not in s
+              if n=='sw.js':assert 'elcuquet-real-pwa-' in s
+              (backup/n).write_text(s)
+              (out/n).write_text(s.replace('0.1.35','0.1.36'))
+          PY
+          node --check patch/app.js
+          node --check patch/sw.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elcuquet-produccion-liquid-glass-0.1.36
+          path: patch/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rollback-produccion-0.1.35
+          path: backup/
+          if-no-files-found: error

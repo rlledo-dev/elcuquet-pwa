@@ -1,0 +1,25 @@
+name: Verificar migración de categorías sin escrituras
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  dry-run:
+    if: github.event.pull_request.head.ref == 'feature/production-readiness' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/category_post_migration.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: category-post-migration
+          path: category-post-migration.json
+          if-no-files-found: error

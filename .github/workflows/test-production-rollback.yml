@@ -1,0 +1,15 @@
+name: Probar restauración de producción sin red
+on:
+  push:
+    branches: [feature/production-readiness]
+    paths: ['tests/test_production_deploy.py', 'scripts/deploy_production_ftps.py', '.github/workflows/test-production-rollback.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_production_deploy.py
