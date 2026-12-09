@@ -8,7 +8,7 @@ Estado: preparado en `feature/production-readiness`, sin publicación real verif
 
 Antes de sobrescribir, descarga a memoria los once archivos que va a modificar. No usa `mirror --delete`. Después compara por SHA-256 cada archivo servido en `https://elcuquet.net/pwa/` con el paquete. Si una subida o verificación falla, restaura los archivos anteriores y borra solo los nuevos que creó ese intento. Un corte abrupto del runner puede impedir esta reversión automática; por eso se conserva el artefacto y se debe comprobar la publicación.
 
-El `icon-512.png` de pruebas llegó truncado el 8 de diciembre de 2026. El paquete reconstruye provisionalmente un PNG de 512 px desde el icono válido de 192 px; sustituirlo por el original de alta resolución cuando esté disponible.
+El `icon-512.png` de pruebas llegó truncado el 8 de diciembre de 2026. El paquete toma el icono de 512 px válido de la PWA real y lo verifica; si también fallara, reconstruye un icono desde el de 192 px.
 
 ## Publicación desde Chat con GitHub
 
